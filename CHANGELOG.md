@@ -4,6 +4,21 @@ Verze se řídí [sémantickým verzováním](https://semver.org/lang/cs/), CHAN
 automaticky z [conventional commitů](CONTRIBUTING.md#commity). Dokud je integrace v betě (0.x),
 může se mezi menšími verzemi změnit i chování entit.
 
+## [0.5.0](https://github.com/Mejroo/eob-pt32-ha/compare/v0.4.1...v0.5.0) (2026-12-02)
+
+
+### Nové funkce
+
+* odchylka hodin termostatu a diagnostický záznam komunikace ([eb1ae78](https://github.com/Mejroo/eob-pt32-ha/commit/eb1ae78239ab965ab6d3076990b58eef388dc87d))
+* vlastní ikona integrace pro Home Assistant a HACS ([5eb26d7](https://github.com/Mejroo/eob-pt32-ha/commit/5eb26d7a53f53054c00c0d422ef47f6a8ebf48f2))
+
+
+### Opravy
+
+* hodiny provozu kotle se dekódují jako stovky a jednotky ([29d6ff6](https://github.com/Mejroo/eob-pt32-ha/commit/29d6ff606fd057a8b367af78318f3060dc79451f))
+* krátký výpadek spojení s cloudem už nevypíná entity ([dcb0590](https://github.com/Mejroo/eob-pt32-ha/commit/dcb059030a7f7723869b1e2624ee4a129dd9e146))
+* termostat používá native vlastnosti teploty z HA 2026.12 ([dd89ce1](https://github.com/Mejroo/eob-pt32-ha/commit/dd89ce173c683f7c208612618c953f3b214f5919))
+
 ## [0.4.1](https://github.com/Mejroo/eob-pt32-ha/compare/v0.4.0...v0.4.1) (2026-11-03)
 
 
