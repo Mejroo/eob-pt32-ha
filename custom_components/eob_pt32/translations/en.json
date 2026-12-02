@@ -54,6 +54,9 @@
       },
       "last_seen": {
         "name": "Last seen"
+      },
+      "clock_offset": {
+        "name": "Clock offset"
       }
     },
     "number": {
@@ -70,6 +73,17 @@
     "switch": {
       "key_lock": {
         "name": "Keypad lock"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "description": "The diagnostic recording saves the communication of the EOB PT-WIFI app, Home Assistant and the thermostat to eob_pt32_zaznam.jsonl in the HA configuration folder (max. 2 × 5 MB, without sensitive data). It is used for debugging and mapping further features.",
+        "data": {
+          "zaznam": "Diagnostic communication recording"
+        }
       }
     }
   }

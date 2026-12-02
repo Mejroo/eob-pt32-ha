@@ -8,8 +8,10 @@ import logging
 import random
 import ssl
 import string
+from collections import deque
 from collections.abc import Callable
 from datetime import datetime
+from functools import partial
 
 import paho.mqtt.client as mqtt
 
@@ -44,6 +46,7 @@ from .const import (
     WRITE_ATTEMPTS,
     WRITE_TIMEOUT,
 )
+from .zaznam import Recorder
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -117,8 +120,11 @@ def decode_schedule(data: bytes) -> dict[str, list[tuple[str, float]]]:
 class PT32Hub:
     """Jeden termostat: drží MQTT spojení a poslední známý stav."""
 
-    def __init__(self, hass: HomeAssistant, device: dict) -> None:
+    def __init__(self, hass: HomeAssistant, device: dict, recorder: Recorder | None = None) -> None:
         self.hass = hass
+        self._recorder = recorder
+        # Vlastní odeslané zprávy, aby se v záznamu daly odlišit od příkazů aplikace.
+        self._own: deque[bytes] = deque(maxlen=50)
         self.device_id = device["deviceId"]
         self.name = device.get("name") or "PT32 WiFi"
         self.firmware = device.get("firmwareVersionStringFromDevice")
@@ -131,6 +137,7 @@ class PT32Hub:
         self.schedules: dict[int, dict[str, list[tuple[str, float]]]] = {}
         self.connected = False
         self.last_seen: datetime | None = None
+        self.clock_received: datetime | None = None
         self._listeners: list[Callable[[], None]] = []
         # Čekající zápisy: typ položky → (očekávaná data, nebo None = stačí jakákoli odpověď; událost).
         self._pending: dict[int, tuple[bytes | None, asyncio.Event]] = {}
@@ -177,6 +184,19 @@ class PT32Hub:
         if data and len(data) >= 2:
             return f"{data[0]:02x}.{data[1]:02x}"
         return self.firmware
+
+    @property
+    def clock_offset(self) -> int | None:
+        """O kolik minut jdou hodiny termostatu napřed proti HA (60 = o hodinu napřed)."""
+        clock = self.items.get(ITEM_CLOCK)
+        if not clock or len(clock) < 6 or self.clock_received is None:
+            return None
+        try:
+            thermostat = datetime(2000 + clock[0], clock[1], clock[2], clock[3], clock[4], clock[5])
+        except ValueError:
+            return None
+        local = dt_util.as_local(self.clock_received).replace(tzinfo=None)
+        return round((thermostat - local).total_seconds() / 60)
 
     def setting(self, code: int) -> int | None:
         data = self.items.get(code)
@@ -253,13 +273,23 @@ class PT32Hub:
                 finally:
                     self._pending.pop(item, None)
                 return
+        _LOGGER.warning("PT32 %s: termostat nepotvrdil zápis položky %04x", self.name, item)
+        self._record_event("zapis_nepotvrzen", polozka=f"{item:04x}")
         raise WriteError(f"Termostat nepotvrdil zápis položky {item:04x}")
 
     def _publish(self, items: list[tuple[int, bytes]]) -> None:
         if not self.connected:
             _LOGGER.debug("PT32 %s: MQTT není připojeno, zpráva se neposílá", self.name)
             return
-        self._client.publish(self._topic_in, base64.b64encode(build_frame(items)))
+        payload = base64.b64encode(build_frame(items))
+        if self._recorder:
+            self._own.append(payload)
+        self._client.publish(self._topic_in, payload)
+
+    def _record_event(self, event: str, **extra: str) -> None:
+        """Zapíše událost do záznamu; volá se ze smyčky HA, soubor se zapisuje v executoru."""
+        if self._recorder:
+            self.hass.async_add_executor_job(partial(self._recorder.write, "udalost", udalost=event, **extra))
 
     # Zpětná volání paho běží v jeho vlákně; stav se předává do smyčky HA.
     def _on_connect(self, client, userdata, flags, reason_code, properties) -> None:
@@ -267,10 +297,17 @@ class PT32Hub:
             _LOGGER.warning("PT32 %s: MQTT odmítlo připojení: %s", self.name, reason_code)
             return
         client.subscribe(self._topic_out)
+        if self._recorder:
+            # Při záznamu se odebírají i příkazy (aplikace i vlastní), aby byl vidět celý dialog.
+            client.subscribe(self._topic_in)
+            self._recorder.write("udalost", udalost="pripojeno")
         self.hass.loop.call_soon_threadsafe(self._set_connected, True)
         self.hass.loop.call_soon_threadsafe(lambda: self.hass.async_create_task(self._after_connect()))
 
     def _on_disconnect(self, client, userdata, flags, reason_code, properties) -> None:
+        _LOGGER.info("PT32 %s: MQTT odpojeno (%s), připojuji znovu", self.name, reason_code)
+        if self._recorder:
+            self._recorder.write("udalost", udalost="odpojeno", duvod=str(reason_code))
         self.hass.loop.call_soon_threadsafe(self._set_connected, False)
 
     def _on_message(self, client, userdata, msg) -> None:
@@ -278,6 +315,16 @@ class PT32Hub:
             frame = base64.b64decode(msg.payload, validate=True)
         except ValueError:
             return
+        if msg.topic == self._topic_in:
+            # Příkaz do termostatu (odebírá se jen při záznamu): vlastní, nebo z aplikace.
+            if self._recorder:
+                own = msg.payload in self._own
+                if own:
+                    self._own.remove(msg.payload)
+                self._recorder.write("ha" if own else "aplikace", frame)
+            return
+        if self._recorder:
+            self._recorder.write("termostat", frame)
         items = parse_frame(frame)
         if items:
             self.hass.loop.call_soon_threadsafe(self._update, items)
@@ -302,6 +349,8 @@ class PT32Hub:
     @callback
     def _update(self, items: dict[int, bytes]) -> None:
         self.last_seen = dt_util.utcnow()
+        if ITEM_CLOCK in items:
+            self.clock_received = self.last_seen
         for item, data in items.items():
             pending = self._pending.get(item)
             if pending and (pending[0] is None or pending[0] == data):

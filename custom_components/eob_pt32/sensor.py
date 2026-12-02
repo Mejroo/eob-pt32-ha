@@ -11,7 +11,7 @@ from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import SET_SERVICE_DAY, SET_SERVICE_MONTH, SET_SERVICE_YEAR
+from .const import ITEM_CLOCK, SET_SERVICE_DAY, SET_SERVICE_MONTH, SET_SERVICE_YEAR
 from .entity import PT32Entity
 
 
@@ -19,7 +19,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     async_add_entities(
         entity
         for hub in entry.runtime_data
-        for entity in (PT32BoilerHours(hub), PT32ServiceDate(hub), PT32Firmware(hub), PT32LastSeen(hub))
+        for entity in (
+            PT32BoilerHours(hub),
+            PT32ServiceDate(hub),
+            PT32Firmware(hub),
+            PT32LastSeen(hub),
+            PT32ClockOffset(hub),
+        )
     )
 
 
@@ -110,3 +116,35 @@ class PT32LastSeen(PT32Entity, SensorEntity):
     @property
     def native_value(self) -> datetime | None:
         return self._hub.last_seen
+
+
+class PT32ClockOffset(PT32Entity, SensorEntity):
+    """O kolik minut jdou hodiny termostatu napřed (+) nebo pozadu (−) proti HA.
+
+    Program termostatu se řídí jeho vlastními hodinami, takže při odchylce 60 min topí o hodinu dřív.
+    """
+
+    _attr_translation_key = "clock_offset"
+    _attr_icon = "mdi:clock-alert-outline"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
+
+    def __init__(self, hub) -> None:
+        super().__init__(hub, "clock_offset")
+
+    @property
+    def available(self) -> bool:
+        return self._hub.online and self._hub.clock_offset is not None
+
+    @property
+    def native_value(self) -> int | None:
+        return self._hub.clock_offset
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        clock = self._hub.items.get(ITEM_CLOCK)
+        if not clock or len(clock) < 6:
+            return {}
+        return {
+            "thermostat_clock": f"20{clock[0]:02d}-{clock[1]:02d}-{clock[2]:02d} {clock[3]:02d}:{clock[4]:02d}:{clock[5]:02d}"
+        }

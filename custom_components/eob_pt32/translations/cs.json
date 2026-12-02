@@ -54,6 +54,9 @@
       },
       "last_seen": {
         "name": "Naposledy viděn"
+      },
+      "clock_offset": {
+        "name": "Odchylka hodin"
       }
     },
     "number": {
@@ -70,6 +73,17 @@
     "switch": {
       "key_lock": {
         "name": "Zámek klávesnice"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Volby",
+        "description": "Diagnostický záznam ukládá komunikaci aplikace EOB PT-WIFI, Home Assistantu a termostatu do souboru eob_pt32_zaznam.jsonl v konfiguraci HA (max. 2 × 5 MB, bez citlivých údajů). Slouží k ladění a mapování dalších funkcí.",
+        "data": {
+          "zaznam": "Diagnostický záznam komunikace"
+        }
       }
     }
   }

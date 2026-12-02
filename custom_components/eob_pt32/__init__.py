@@ -12,8 +12,9 @@ from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_track_time_interval
 
-from .const import BOILER_POLL_SECONDS, DOMAIN, POLL_SECONDS, SLOW_POLL_SECONDS
+from .const import BOILER_POLL_SECONDS, CONF_RECORD, DOMAIN, POLL_SECONDS, RECORD_FILE, SLOW_POLL_SECONDS
 from .hub import AuthError, PT32Hub, async_fetch_devices
+from .zaznam import Recorder
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -35,7 +36,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception as err:  # noqa: BLE001 – server nedostupný, HA zkusí znovu
         raise ConfigEntryNotReady(str(err)) from err
 
-    hubs = [PT32Hub(hass, d) for d in devices]
+    recorder = Recorder(hass.config.path(RECORD_FILE)) if entry.options.get(CONF_RECORD) else None
+    if recorder:
+        _LOGGER.info("PT32: diagnostický záznam komunikace se ukládá do %s", recorder.path)
+    hubs = [PT32Hub(hass, d, recorder) for d in devices]
     registry = dr.async_get(hass)
     for hub in hubs:
         await hub.async_start()
@@ -78,8 +82,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(async_track_time_interval(hass, _poll, timedelta(seconds=POLL_SECONDS)))
     entry.async_on_unload(async_track_time_interval(hass, _poll_boiler, timedelta(seconds=BOILER_POLL_SECONDS)))
     entry.async_on_unload(async_track_time_interval(hass, _poll_slow, timedelta(seconds=SLOW_POLL_SECONDS)))
+    # Změna voleb (zapnutí záznamu) integraci znovu načte.
+    entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 def _device(registry: dr.DeviceRegistry, entry: ConfigEntry, hub: PT32Hub) -> dr.DeviceEntry | None:

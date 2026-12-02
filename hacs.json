@@ -1,6 +1,6 @@
 {
   "name": "Elektrobock PT32 WiFi",
-  "homeassistant": "2024.8.0",
+  "homeassistant": "2025.1.0",
   "render_readme": true,
   "zip_release": true,
   "filename": "eob_pt32.zip"

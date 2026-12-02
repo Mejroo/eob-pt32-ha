@@ -25,6 +25,7 @@ ITEM_FIRMWARE = 0x0003  # [hlavní][vedlejší] verze, vypisuje se šestnáctkov
 ITEM_CLOCK = 0x0007
 ITEM_PROGRAM = 0x000D  # čtení s 1 B čísla programu → [číslo][rozvrh][název 16 B]
 ITEM_BOILER_HOURS = 0x0022  # [hodiny 2 B][minuty 1 B]
+ITEM_DEVICE_KEY = 0x002E  # vypadá jako klíč zařízení – do záznamu se nikdy nezapíše
 PROGRAM_COUNT = 9
 PROGRAM_NAME_LEN = 16
 PROGRAM_DAY_SLOTS = 6  # den = 6 párů [čas × 8 h][teplota × 2], Po–Ne
@@ -73,3 +74,8 @@ SLOW_POLL_SECONDS = 3600  # programy, nastavení, hodiny a název termostatu z �
 OFFLINE_SECONDS = 180  # bez odpovědi déle než 3 dotazy na stav = termostat nedostupný
 WRITE_TIMEOUT = 4  # s na potvrzení zápisu
 WRITE_ATTEMPTS = 3
+
+# Diagnostický záznam komunikace (volba v nastavení integrace, výchozí vypnuto).
+CONF_RECORD = "zaznam"
+RECORD_FILE = "eob_pt32_zaznam.jsonl"
+RECORD_MAX_BYTES = 5 * 1024 * 1024
