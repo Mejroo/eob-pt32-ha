@@ -153,8 +153,12 @@ class PT32Hub:
 
     @property
     def online(self) -> bool:
-        """Spojení s brokerem a čerstvá odpověď termostatu."""
-        if not self.connected or self.last_seen is None:
+        """Termostat odpověděl v posledních OFFLINE_SECONDS.
+
+        Krátký výpadek spojení s brokerem (paho se připojí znovu za pár sekund) entity nevypíná;
+        bez spojení přestanou chodit odpovědi a entity zneplatní až po OFFLINE_SECONDS.
+        """
+        if self.last_seen is None:
             return False
         return (dt_util.utcnow() - self.last_seen).total_seconds() < OFFLINE_SECONDS
 
