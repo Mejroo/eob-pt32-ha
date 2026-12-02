@@ -47,6 +47,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 class PT32Climate(PT32Entity, ClimateEntity):
     _attr_name = None
     _attr_translation_key = "pt32"
+    # HA 2026.12+ čte native_* (staré názvy přestanou fungovat ve 2027.11), starší verze původní
+    # názvy. Třída poskytuje oboje, takže HA nic nepřevádí ani nevaruje.
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_target_temperature_step = 0.5
     # AUTO = program termostatu, HEAT = manual (nastavitelná teplota), OFF = vypnuto.
@@ -72,16 +75,19 @@ class PT32Climate(PT32Entity, ClimateEntity):
         return raw / 2 if raw else TEMP_MAX
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         st = self._hub.status
         return st[ST_ACTUAL] + st[ST_ACTUAL_TENTHS] / 10 if st else None
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         st = self._hub.status
         if not st or self.hvac_mode == HVACMode.OFF:
             return None
         return st[ST_DESIRED] / 2
+
+    current_temperature = native_current_temperature
+    target_temperature = native_target_temperature
 
     @property
     def hvac_mode(self) -> HVACMode | None:
