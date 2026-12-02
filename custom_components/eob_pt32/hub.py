@@ -171,11 +171,15 @@ class PT32Hub:
 
     @property
     def boiler_minutes(self) -> int | None:
-        """Doba provozu kotle v minutách (odpověď 00 57 16 = 87 h 22 min)."""
+        """Doba provozu kotle v minutách.
+
+        Hodiny jsou [stovky][jednotky 0–99], ne 16bitové číslo: 00 57 16 = 87 h 22 min,
+        02 63 → 03 00 je přechod 299 → 300 h (jako 16bitové číslo by skočilo z 611 na 768).
+        """
         data = self.items.get(ITEM_BOILER_HOURS)
         if not data or len(data) < 3:
             return None
-        return int.from_bytes(data[0:2], "big") * 60 + data[2]
+        return (data[0] * 100 + data[1]) * 60 + data[2]
 
     @property
     def firmware_version(self) -> str | None:

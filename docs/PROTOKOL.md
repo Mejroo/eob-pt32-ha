@@ -59,7 +59,7 @@ s nastaveným bitem a aktuální hodnotou – i na zápis, takže odpověď slou
 | `0x000D` | čtení s 1 B čísla | program 1–9 (viz níže) |
 | `0x000E` | čtení | pravděpodobně pravidla letního času – nezmapováno |
 | `0x0013` | zápis | posílá aplikace v servisním režimu – nezmapováno, integrace nepoužívá |
-| `0x0022` | dotaz s 1 B `00` | doba provozu kotle `[hodiny 2 B][minuty]` |
+| `0x0022` | dotaz s 1 B `00` | doba provozu kotle `[stovky hodin][hodiny 0–99][minuty]`: `00 57 16` = 87:22, `03 18 05` = 324:05 |
 
 ### Stav (`0x0002`)
 
