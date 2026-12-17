@@ -4,6 +4,13 @@ Verze se řídí [sémantickým verzováním](https://semver.org/lang/cs/), CHAN
 automaticky z [conventional commitů](CONTRIBUTING.md#commity). Dokud je integrace v betě (0.x),
 může se mezi menšími verzemi změnit i chování entit.
 
+## [0.6.0](https://github.com/Mejroo/eob-pt32-ha/compare/v0.5.0...v0.6.0) (2026-12-17)
+
+
+### Nové funkce
+
+* režim dovolené (služby set_vacation a cancel_vacation, senzor Dovolená) ([40701f8](https://github.com/Mejroo/eob-pt32-ha/commit/40701f8a1f3a91f03fed791f3e34c6efe6dfc0a8))
+
 ## [0.5.0](https://github.com/Mejroo/eob-pt32-ha/compare/v0.4.1...v0.5.0) (2026-12-02)
 
 
