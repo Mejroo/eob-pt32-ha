@@ -35,6 +35,9 @@
       },
       "online": {
         "name": "Connection"
+      },
+      "vacation": {
+        "name": "Vacation"
       }
     },
     "select": {
@@ -85,6 +88,30 @@
           "zaznam": "Diagnostic communication recording"
         }
       }
+    }
+  },
+  "services": {
+    "set_vacation": {
+      "name": "Set vacation",
+      "description": "Turns on the thermostat vacation mode: it holds the given temperature from start to end, then returns to the program. Same as vacation in the EOB PT-WIFI app.",
+      "fields": {
+        "start": {
+          "name": "Start",
+          "description": "When the vacation starts (local time)."
+        },
+        "end": {
+          "name": "End",
+          "description": "When the vacation ends (local time)."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Temperature held during the vacation."
+        }
+      }
+    },
+    "cancel_vacation": {
+      "name": "Cancel vacation",
+      "description": "Turns off the vacation mode and returns the thermostat to the program (auto mode)."
     }
   }
 }

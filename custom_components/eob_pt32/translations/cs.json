@@ -35,6 +35,9 @@
       },
       "online": {
         "name": "Spojení"
+      },
+      "vacation": {
+        "name": "Dovolená"
       }
     },
     "select": {
@@ -85,6 +88,30 @@
           "zaznam": "Diagnostický záznam komunikace"
         }
       }
+    }
+  },
+  "services": {
+    "set_vacation": {
+      "name": "Nastavit dovolenou",
+      "description": "Zapne v termostatu dovolenou: od začátku do konce drží zadanou teplotu, pak se vrátí k programu. Stejné jako dovolená v aplikaci EOB PT-WIFI.",
+      "fields": {
+        "start": {
+          "name": "Začátek",
+          "description": "Kdy dovolená začne (místní čas)."
+        },
+        "end": {
+          "name": "Konec",
+          "description": "Kdy dovolená skončí (místní čas)."
+        },
+        "temperature": {
+          "name": "Teplota",
+          "description": "Teplota, která se bude během dovolené udržovat."
+        }
+      }
+    },
+    "cancel_vacation": {
+      "name": "Zrušit dovolenou",
+      "description": "Vypne dovolenou v termostatu a vrátí ho k programu (režim auto)."
     }
   }
 }

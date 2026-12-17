@@ -57,7 +57,7 @@ s nastaveným bitem a aktuální hodnotou – i na zápis, takže odpověď slou
 | `0x0005` | čtení | NTP server (text, např. `cz.pool.ntp.org`) |
 | `0x0007` | čtení / zápis | hodiny `rr mm dd hh mm ss`; aplikace při otevření zapíše místní čas |
 | `0x000D` | čtení s 1 B čísla | program 1–9 (viz níže) |
-| `0x000E` | čtení | pravděpodobně pravidla letního času – nezmapováno |
+| `0x000E` | čtení / zápis | dovolená `[rr mm dd hh mm od][rr mm dd hh mm do][teplota × 2]`, termostat zápis potvrdí stejnými daty; výchozí hodnota `15 02 01 00 00 15 02 01 00 00 1e` |
 | `0x0013` | zápis | posílá aplikace v servisním režimu – nezmapováno, integrace nepoužívá |
 | `0x0022` | dotaz s 1 B `00` | doba provozu kotle `[stovky hodin][hodiny 0–99][minuty]`: `00 57 16` = 87:22, `03 18 05` = 324:05 |
 
@@ -71,10 +71,16 @@ s nastaveným bitem a aktuální hodnotou – i na zápis, takže odpověď slou
 | 4 | `1` = auto (program), `0` = manuál |
 | 5 | nastavená teplota × 2 (ve vypnutém stavu 0) |
 | 6 | `0x40` = kotel sepnutý, `0x04` = vypnuto |
-| 7 | příznaky: `0x20` = čas z NTP |
+| 7 | příznaky: `0x20` = čas z NTP, `0x01` = zapnutá dovolená |
 
 Režim při zápisu: auto `0x21`, manuál `0x20`, vypnuto `0x24` (`0x20` = ponechat NTP).
 Příklad z aplikace: `0x0002 = 02 21 26` = program 2, auto, 19 °C.
+
+Dovolená: aplikace pošle v jednom rámci `0x000E` s termínem a `0x0002` s režimem `0x2d` (zapnout)
+nebo `0x25` (vypnout; termín pošle zpět beze změny), program a teplota zůstanou:
+`0x000E = 1a 0c 11 11 00 1a 0c 11 12 00 1e` + `0x0002 = 01 2d 2a` = 17. 12. 2026 17:00–18:00, 15 °C.
+Časy se porovnávají s hodinami termostatu; aplikace je zapíše tak, jak je uživatel zadal, ale
+zpětně je zobrazuje o posun časového pásma (+1 h) víc.
 
 ### Program (`0x000D`)
 

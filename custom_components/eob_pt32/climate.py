@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
+
+import voluptuous as vol
 
 from homeassistant.components.climate import (
     ATTR_HVAC_MODE,
@@ -14,7 +17,11 @@ from homeassistant.components.climate import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from .const import (
     ITEM_CLOCK,
@@ -42,6 +49,17 @@ from .entity import PT32Entity
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     async_add_entities(PT32Climate(hub) for hub in entry.runtime_data)
+    platform = entity_platform.async_get_current_platform()
+    platform.async_register_entity_service(
+        "set_vacation",
+        {
+            vol.Required("start"): cv.datetime,
+            vol.Required("end"): cv.datetime,
+            vol.Required("temperature"): vol.Coerce(float),
+        },
+        "async_set_vacation",
+    )
+    platform.async_register_entity_service("cancel_vacation", {}, "async_cancel_vacation")
 
 
 class PT32Climate(PT32Entity, ClimateEntity):
@@ -149,3 +167,24 @@ class PT32Climate(PT32Entity, ClimateEntity):
 
     async def async_turn_off(self) -> None:
         await self._async_write(HVACMode.OFF)
+
+    async def async_set_vacation(self, start: datetime, end: datetime, temperature: float) -> None:
+        """Dovolená v termostatu: od–do drží zadanou teplotu, pak se vrátí k programu."""
+        start, end = _local(start), _local(end)
+        if end <= start:
+            raise ServiceValidationError("Konec dovolené musí být po jejím začátku.")
+        if end <= dt_util.now():
+            raise ServiceValidationError("Konec dovolené už je v minulosti.")
+        if not self.min_temp <= temperature <= self.max_temp or (temperature * 2) % 1:
+            raise ServiceValidationError(
+                f"Teplota musí být v rozsahu {self.min_temp}–{self.max_temp} °C po 0,5 °C."
+            )
+        await self._async_guard(self._hub.async_set_holiday(start, end, temperature))
+
+    async def async_cancel_vacation(self) -> None:
+        await self._async_guard(self._hub.async_cancel_holiday())
+
+
+def _local(when: datetime) -> datetime:
+    # Čas bez časové zóny (z UI nebo automatizace) se bere jako místní čas HA.
+    return when.replace(tzinfo=dt_util.get_default_time_zone()) if when.tzinfo is None else dt_util.as_local(when)

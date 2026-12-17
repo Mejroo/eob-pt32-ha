@@ -10,7 +10,7 @@ import ssl
 import string
 from collections import deque
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import partial
 
 import paho.mqtt.client as mqtt
@@ -26,13 +26,18 @@ from .const import (
     DAY_NAMES,
     DEVICE_TYPE_PT32_WIFI,
     FRAME_REQUEST,
+    FLAG_HOLIDAY,
     FRAME_RESPONSE,
     ITEM_BOILER_HOURS,
     ITEM_CLOCK,
     ITEM_FIRMWARE,
+    ITEM_HOLIDAY,
     ITEM_PROGRAM,
     ITEM_STATUS,
     LEN_MASK,
+    MODE_HOLIDAY_OFF,
+    MODE_HOLIDAY_ON,
+    MODE_KEEP_MASK,
     MQTT_HOST,
     MQTT_PORT,
     MQTT_WS_PATH,
@@ -42,6 +47,9 @@ from .const import (
     PROGRAM_NAME_LEN,
     READ_FLAG,
     SETTINGS_READ,
+    ST_DESIRED,
+    ST_FLAGS,
+    ST_PROGRAM,
     TOPIC_BASE,
     WRITE_ATTEMPTS,
     WRITE_TIMEOUT,
@@ -202,6 +210,34 @@ class PT32Hub:
         local = dt_util.as_local(self.clock_received).replace(tzinfo=None)
         return round((thermostat - local).total_seconds() / 60)
 
+    @property
+    def holiday(self) -> dict | None:
+        """Dovolená z termostatu: zapnutá, od, do (místní čas HA) a teplota."""
+        data = self.items.get(ITEM_HOLIDAY)
+        if not data or len(data) < 11:
+            return None
+        st = self.status
+        return {
+            "active": bool(st and st[ST_FLAGS] & FLAG_HOLIDAY),
+            "start": self._from_thermostat_time(data[0:5]),
+            "end": self._from_thermostat_time(data[5:10]),
+            "temperature": data[10] / 2,
+        }
+
+    def _from_thermostat_time(self, raw: bytes) -> datetime | None:
+        # Termostat porovnává termín se svými hodinami, které můžou jít jinak než HA (clock_offset).
+        try:
+            when = datetime(2000 + raw[0], raw[1], raw[2], raw[3], raw[4], tzinfo=dt_util.get_default_time_zone())
+        except ValueError:
+            return None
+        return when - timedelta(minutes=self.clock_offset or 0)
+
+    def _to_thermostat_time(self, when: datetime) -> bytes:
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=dt_util.get_default_time_zone())
+        local = dt_util.as_local(when) + timedelta(minutes=self.clock_offset or 0)
+        return bytes([local.year % 100, local.month, local.day, local.hour, local.minute])
+
     def setting(self, code: int) -> int | None:
         data = self.items.get(code)
         return data[0] if data and len(data) == 1 else None
@@ -234,7 +270,10 @@ class PT32Hub:
 
     def request_settings(self) -> None:
         # Stejné čtení jako aplikace při otevření nastavení, navíc verze firmwaru.
-        self._publish([(READ_FLAG | code, b"") for code in SETTINGS_READ] + [(READ_FLAG | ITEM_FIRMWARE, b"")])
+        self._publish(
+            [(READ_FLAG | code, b"") for code in SETTINGS_READ]
+            + [(READ_FLAG | ITEM_FIRMWARE, b""), (READ_FLAG | ITEM_HOLIDAY, b"")]
+        )
 
     def sync_clock(self) -> None:
         """Pošle místní čas HA stejně jako aplikace (0x0007 = rr mm dd hh mm ss).
@@ -256,11 +295,35 @@ class PT32Hub:
     async def async_write_setting(self, code: int, value: int) -> None:
         await self._async_write(code, bytes([value]), echo=True)
 
-    async def _async_write(self, item: int, data: bytes, echo: bool) -> None:
+    async def async_set_holiday(self, start: datetime, end: datetime, temperature: float) -> None:
+        """Zapne dovolenou jako aplikace: 0x000E s termínem a ve stejném rámci stav s režimem 0x2d."""
+        data = self._to_thermostat_time(start) + self._to_thermostat_time(end) + bytes([int(round(temperature * 2))])
+        await self._async_write(ITEM_HOLIDAY, data, echo=True, extra=[self._holiday_status(MODE_HOLIDAY_ON)])
+
+    async def async_cancel_holiday(self) -> None:
+        """Vypne dovolenou; aplikace při tom pošle zpět uložený termín a stav s režimem 0x25."""
+        data = self.items.get(ITEM_HOLIDAY)
+        if not data or len(data) < 11:
+            data = bytes([21, 2, 1, 0, 0, 21, 2, 1, 0, 0, 30])  # výchozí hodnota z termostatu
+        await self._async_write(
+            ITEM_HOLIDAY, bytes(data[:11]), echo=True, extra=[self._holiday_status(MODE_HOLIDAY_OFF)]
+        )
+
+    def _holiday_status(self, mode: int) -> tuple[int, bytes]:
+        # Program a nastavená teplota zůstanou, jen se přepne příznak dovolené (a režim auto).
+        st = self.status
+        keep = st[ST_FLAGS] & MODE_KEEP_MASK if st else 0x20
+        program = st[ST_PROGRAM] if st and st[ST_PROGRAM] else 1
+        desired = st[ST_DESIRED] if st and st[ST_DESIRED] else 40
+        return (ITEM_STATUS, bytes([program, keep | mode, desired]))
+
+    async def _async_write(
+        self, item: int, data: bytes, echo: bool, extra: list[tuple[int, bytes]] | None = None
+    ) -> None:
         """Zapíše položku a počká na potvrzení; bez odpovědi to zkusí znovu.
 
         Nastavení termostat potvrdí stejnou hodnotou (zápis 4B54=58 → odpověď CB54=58),
-        zápis stavu potvrdí novým stavem 0x8002.
+        zápis stavu potvrdí novým stavem 0x8002. Položky z extra jdou ve stejném rámci.
         """
         if not self.connected:
             raise WriteError("MQTT není připojeno")
@@ -268,7 +331,7 @@ class PT32Hub:
             for attempt in range(1, WRITE_ATTEMPTS + 1):
                 event = asyncio.Event()
                 self._pending[item] = (data if echo else None, event)
-                self._publish([(item, data)])
+                self._publish([(item, data), *(extra or [])])
                 try:
                     await asyncio.wait_for(event.wait(), WRITE_TIMEOUT)
                 except TimeoutError:

@@ -34,6 +34,7 @@ když potvrzení nepřijde, integrace zápis až dvakrát zopakuje a pak v HA oh
 | Termostat | `climate` | skutečná teplota s desetinami, nastavená teplota, režimy **Auto** (program), **Manuál** a **Vypnuto**, informace o sepnutí kotle; rozsah teploty se bere z termostatu |
 | Program | `select` | výběr z 9 programů (názvy z termostatu); v atributech je týdenní rozvrh aktivního programu |
 | Kotel | `binary_sensor` | kotel sepnutý / vypnutý |
+| Dovolená | `binary_sensor` | zapnutá dovolená; v atributech začátek, konec a teplota |
 | Hodiny provozu kotle | `sensor` | počítadlo termostatu (h) |
 | Korekce teploty | `number` | posun měřené teploty (°C) |
 | Hystereze | `number` | 0,1–1,0 °C |
@@ -47,6 +48,8 @@ Další chování:
 - Změna teploty v režimu Auto přepne termostat do Manuálu, stejně jako na termostatu.
 - Výběr programu přepne termostat do režimu Auto.
 - Název termostatu se jednou za hodinu převezme z účtu (přejmenování v aplikaci).
+- Dovolená se nastaví službou `eob_pt32.set_vacation` (začátek, konec, teplota) a zruší službou
+  `eob_pt32.cancel_vacation` – stejně jako v aplikaci. Po zrušení se termostat vrátí do režimu Auto.
 - Stav se čte každou minutu, nastavení a programy jednou za hodinu.
 
 ## Instalace
@@ -86,7 +89,7 @@ používat souběžně.
 - Přejmenovat termostat jde jen v aplikaci (integrace název převezme).
 - Hodiny termostatu se při zapnutém času z internetu (NTP) řídí podle termostatu; u testovaného
   kusu ukazují o hodinu víc a zápis času z aplikace ani z HA to nezmění.
-- Geofencing, dovolená a servisní režim aplikace nejsou podporované – geofencing je lepší řešit
+- Geofencing a servisní režim aplikace nejsou podporované – geofencing je lepší řešit
   automatizací v HA.
 
 ## Jak to funguje

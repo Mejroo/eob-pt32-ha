@@ -24,6 +24,7 @@ ITEM_STATUS = 0x0002
 ITEM_FIRMWARE = 0x0003  # [hlavní][vedlejší] verze, vypisuje se šestnáctkově (14 03 → 14.03)
 ITEM_CLOCK = 0x0007
 ITEM_PROGRAM = 0x000D  # čtení s 1 B čísla programu → [číslo][rozvrh][název 16 B]
+ITEM_HOLIDAY = 0x000E  # dovolená: [rr mm dd hh mm od][rr mm dd hh mm do][teplota × 2], termostat ji potvrdí
 ITEM_BOILER_HOURS = 0x0022  # [stovky hodin][hodiny 0–99][minuty]
 ITEM_DEVICE_KEY = 0x002E  # vypadá jako klíč zařízení – do záznamu se nikdy nezapíše
 PROGRAM_COUNT = 9
@@ -57,12 +58,17 @@ ST_PROGRAM = 3  # číslo aktivního programu (1 = Hlavni program)
 ST_AUTO = 4  # 1 = auto (program), 0 = manual
 ST_DESIRED = 5  # nastavená teplota × 2 (v off 0)
 ST_STATE = 6  # 0x40 = kotel sepnutý, 0x04 = off
-ST_FLAGS = 7  # 0x20 = čas z NTP, 0x40 = zamčená klávesnice
+ST_FLAGS = 7  # 0x20 = čas z NTP, 0x40 = zamčená klávesnice, 0x01 = zapnutá dovolená
+FLAG_HOLIDAY = 0x01
 
 # Bajt režimu při zápisu položky 0x0002 (ověřeno z aplikace): auto 0x21, manual 0x20, off 0x24.
 MODE_AUTO = 0x01
 MODE_OFF = 0x04
 MODE_KEEP_MASK = 0x60  # NTP a zámek klávesnice se při zápisu zachovají
+# Dovolená (ověřeno z aplikace): zapnutí 0x2d, vypnutí 0x25, tj. auto + 0x04 (+ 0x08 = dovolená).
+# Spolu s auto 0x04 termostat nevypne (po zápisu zůstal v auto), proto se posílá jen přesně takto.
+MODE_HOLIDAY_ON = 0x0D
+MODE_HOLIDAY_OFF = 0x05
 STATE_HEATING = 0x40
 STATE_OFF = 0x04
 
