@@ -28,6 +28,9 @@ from .const import (
     MODE_AUTO,
     MODE_KEEP_MASK,
     MODE_OFF,
+    PROGRAM_COUNT,
+    PROGRAM_DAY_SLOTS,
+    PROGRAM_NAME_LEN,
     SET_LOCK,
     SET_TEMP_MAX,
     SET_TEMP_MIN,
@@ -46,6 +49,10 @@ from .const import (
 )
 from .entity import PT32Entity
 
+# Dny pro služby programu (pořadí jako v termostatu, Po = 0) a jejich skupiny.
+WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+DAY_GROUPS = {"workdays": [0, 1, 2, 3, 4], "weekend": [5, 6], "all": list(range(7))}
+
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     async_add_entities(PT32Climate(hub) for hub in entry.runtime_data)
@@ -60,6 +67,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         "async_set_vacation",
     )
     platform.async_register_entity_service("cancel_vacation", {}, "async_cancel_vacation")
+    program = vol.All(vol.Coerce(int), vol.Range(min=1, max=PROGRAM_COUNT))
+    platform.async_register_entity_service(
+        "set_program_day",
+        {
+            vol.Required("program"): program,
+            vol.Required("days"): vol.All(cv.ensure_list, [vol.In([*WEEKDAYS, *DAY_GROUPS])]),
+            vol.Required("schedule"): vol.Any(str, list),
+        },
+        "async_set_program_day",
+    )
+    platform.async_register_entity_service(
+        "rename_program",
+        {vol.Required("program"): program, vol.Required("name"): cv.string},
+        "async_rename_program",
+    )
+    platform.async_register_entity_service(
+        "copy_program",
+        {vol.Required("source"): program, vol.Required("target"): program},
+        "async_copy_program",
+    )
 
 
 class PT32Climate(PT32Entity, ClimateEntity):
@@ -183,6 +210,71 @@ class PT32Climate(PT32Entity, ClimateEntity):
 
     async def async_cancel_vacation(self) -> None:
         await self._async_guard(self._hub.async_cancel_holiday())
+
+    async def async_set_program_day(self, program: int, days: list[str], schedule: str | list) -> None:
+        """Nastaví rozvrh vybraných dnů programu (až 6 úseků „od kdy – teplota“)."""
+        slots = self._parse_schedule(schedule)
+        selected = sorted({i for day in days for i in (DAY_GROUPS[day] if day in DAY_GROUPS else [WEEKDAYS.index(day)])})
+        self._require_program(program)
+        await self._async_guard(self._hub.async_write_program(program, days=dict.fromkeys(selected, slots)))
+
+    async def async_rename_program(self, program: int, name: str) -> None:
+        name = name.strip()
+        try:
+            raw = name.encode("cp1250")
+        except UnicodeEncodeError as err:
+            raise ServiceValidationError("Název obsahuje znak, který termostat neumí zobrazit.") from err
+        if not raw or len(raw) > PROGRAM_NAME_LEN:
+            raise ServiceValidationError(f"Název musí mít 1–{PROGRAM_NAME_LEN} znaků.")
+        self._require_program(program)
+        await self._async_guard(self._hub.async_write_program(program, name=name))
+
+    async def async_copy_program(self, source: int, target: int) -> None:
+        """Zkopíruje týdenní rozvrh programu do jiného; název cílového programu zůstane."""
+        if source == target:
+            raise ServiceValidationError("Zdrojový a cílový program musí být různé.")
+        self._require_program(source)
+        self._require_program(target)
+        await self._async_guard(self._hub.async_write_program(target, schedule_from=source))
+
+    def _require_program(self, number: int) -> None:
+        if number not in self._hub.program_data:
+            raise ServiceValidationError(f"Program {number} ještě nebyl z termostatu načten, zkuste to za chvíli.")
+
+    def _parse_schedule(self, schedule: str | list) -> list[tuple[int, float]]:
+        """Úseky dne ze seznamu {time, temperature} nebo z textu „00:00 20, 05:00 21, 19:00 20“."""
+        if isinstance(schedule, str):
+            entries = []
+            for part in schedule.replace(";", ",").split(","):
+                if not part.strip():
+                    continue
+                try:
+                    time, temperature = part.replace("=", " ").split()
+                except ValueError as err:
+                    raise ServiceValidationError(f"Úsek „{part.strip()}“ má mít tvar „05:00 21“.") from err
+                entries.append({"time": time, "temperature": temperature})
+        else:
+            entries = schedule
+        slots: list[tuple[int, float]] = []
+        for entry in entries:
+            try:
+                hours, minutes = (int(x) for x in str(entry["time"]).split(":")[:2])
+                temperature = float(str(entry["temperature"]).replace(",", "."))
+            except (KeyError, TypeError, ValueError) as err:
+                raise ServiceValidationError(f"Neplatný úsek rozvrhu: {entry}") from err
+            if not (0 <= hours < 24 and minutes in (0, 15, 30, 45)):
+                raise ServiceValidationError(f"Čas {entry['time']} musí být po 15 minutách (00:00–23:45).")
+            if not self.min_temp <= temperature <= self.max_temp or (temperature * 2) % 1:
+                raise ServiceValidationError(
+                    f"Teplota {temperature} musí být v rozsahu {self.min_temp}–{self.max_temp} °C po 0,5 °C."
+                )
+            start = hours * 60 + minutes
+            if slots and start <= slots[-1][0]:
+                raise ServiceValidationError("Úseky musí jít časově po sobě.")
+            slots.append((start, temperature))
+        if not 1 <= len(slots) <= PROGRAM_DAY_SLOTS:
+            raise ServiceValidationError(f"Den musí mít 1–{PROGRAM_DAY_SLOTS} úseků.")
+        return slots
 
 
 def _local(when: datetime) -> datetime:

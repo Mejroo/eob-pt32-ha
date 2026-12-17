@@ -112,6 +112,68 @@
     "cancel_vacation": {
       "name": "Cancel vacation",
       "description": "Turns off the vacation mode and returns the thermostat to the program (auto mode)."
+    },
+    "set_program_day": {
+      "name": "Set program day schedule",
+      "description": "Overwrites the schedule of the selected days in a thermostat program (up to 6 periods). Other days and the program name are kept.",
+      "fields": {
+        "program": {
+          "name": "Program",
+          "description": "Program number 1–9 (1 = main program)."
+        },
+        "days": {
+          "name": "Days",
+          "description": "Days to overwrite."
+        },
+        "schedule": {
+          "name": "Schedule",
+          "description": "Periods \"from temperature\" separated by commas, e.g. 00:00 20, 05:00 21, 19:00 20. Time in 15-minute steps, temperature in 0.5 °C steps."
+        }
+      }
+    },
+    "rename_program": {
+      "name": "Rename program",
+      "description": "Changes a program name in the thermostat (max 16 characters).",
+      "fields": {
+        "program": {
+          "name": "Program",
+          "description": "Program number 1–9."
+        },
+        "name": {
+          "name": "Name",
+          "description": "New program name."
+        }
+      }
+    },
+    "copy_program": {
+      "name": "Copy program",
+      "description": "Copies the weekly schedule from one program to another. The target program keeps its name.",
+      "fields": {
+        "source": {
+          "name": "From program",
+          "description": "Program to copy the schedule from."
+        },
+        "target": {
+          "name": "To program",
+          "description": "Program to overwrite."
+        }
+      }
+    }
+  },
+  "selector": {
+    "days": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday",
+        "workdays": "Workdays",
+        "weekend": "Weekend",
+        "all": "Whole week"
+      }
     }
   }
 }

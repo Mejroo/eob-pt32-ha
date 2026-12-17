@@ -50,6 +50,10 @@ Další chování:
 - Název termostatu se jednou za hodinu převezme z účtu (přejmenování v aplikaci).
 - Dovolená se nastaví službou `eob_pt32.set_vacation` (začátek, konec, teplota) a zruší službou
   `eob_pt32.cancel_vacation` – stejně jako v aplikaci. Po zrušení se termostat vrátí do režimu Auto.
+- Rozvrh programu se upravuje službou `eob_pt32.set_program_day` (program, dny, úseky ve tvaru
+  `00:00 20, 05:00 21, 19:00 20`, nejvýš 6 za den, čas po 15 minutách). Program jde přejmenovat
+  službou `eob_pt32.rename_program` a zkopírovat službou `eob_pt32.copy_program` (rozvrh se
+  přepíše, název cílového programu zůstane). Zápis termostat potvrdí, jinak služba skončí chybou.
 - Stav se čte každou minutu, nastavení a programy jednou za hodinu.
 
 ## Instalace
@@ -85,7 +89,6 @@ používat souběžně.
 
 ## Omezení
 
-- Rozvrh programů se jen zobrazuje, upravit ho jde zatím jen v aplikaci.
 - Přejmenovat termostat jde jen v aplikaci (integrace název převezme).
 - Hodiny termostatu se při zapnutém času z internetu (NTP) řídí podle termostatu; u testovaného
   kusu ukazují o hodinu víc a zápis času z aplikace ani z HA to nezmění.

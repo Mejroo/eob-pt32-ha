@@ -13,7 +13,15 @@ import os
 import threading
 from typing import Any
 
-from .const import FRAME_REQUEST, FRAME_RESPONSE, ITEM_DEVICE_KEY, LEN_MASK, READ_FLAG, RECORD_MAX_BYTES
+from .const import (
+    FRAME_REQUEST,
+    FRAME_RESPONSE,
+    ITEM_DEVICE_KEY,
+    ITEM_PROGRAM,
+    LEN_MASK,
+    READ_FLAG,
+    RECORD_MAX_BYTES,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -22,8 +30,10 @@ def describe_frame(frame: bytes) -> dict[str, Any]:
     """Rozebere rámec na položky [typ, data] v šestnáctkovém zápisu, bez citlivých údajů."""
     header = int.from_bytes(frame[0:2], "big") if len(frame) >= 2 else None
     if header not in (FRAME_REQUEST, FRAME_RESPONSE):
-        # Jiné hlavičky používá obrazovka s informacemi o zařízení (IP adresa, SSID, MAC).
-        return {"hlavicka": f"{header:04x}" if header is not None else None, "data": "skryto"}
+        # Rámce s jedinou položkou bez obálky 7FFF: zápis programu (000D) se zapíše celý, ostatní
+        # (obrazovka s informacemi o zařízení: IP adresa, SSID, MAC) jen hlavičkou.
+        raw = header is not None and header & ~READ_FLAG == ITEM_PROGRAM
+        return {"hlavicka": f"{header:04x}" if header is not None else None, "data": frame.hex() if raw else "skryto"}
     end = min(len(frame), 4 + (int.from_bytes(frame[2:4], "big") & LEN_MASK))
     items: list[list[str]] = []
     pos = 4

@@ -112,6 +112,68 @@
     "cancel_vacation": {
       "name": "Zrušit dovolenou",
       "description": "Vypne dovolenou v termostatu a vrátí ho k programu (režim auto)."
+    },
+    "set_program_day": {
+      "name": "Nastavit rozvrh dne programu",
+      "description": "Přepíše rozvrh vybraných dnů v programu termostatu (až 6 úseků). Ostatní dny a název programu zůstanou.",
+      "fields": {
+        "program": {
+          "name": "Program",
+          "description": "Číslo programu 1–9 (1 = Hlavni program)."
+        },
+        "days": {
+          "name": "Dny",
+          "description": "Které dny přepsat."
+        },
+        "schedule": {
+          "name": "Rozvrh",
+          "description": "Úseky „od kdy teplota“ oddělené čárkou, např. 00:00 20, 05:00 21, 19:00 20. Čas po 15 minutách, teplota po 0,5 °C."
+        }
+      }
+    },
+    "rename_program": {
+      "name": "Přejmenovat program",
+      "description": "Změní název programu v termostatu (nejvýš 16 znaků).",
+      "fields": {
+        "program": {
+          "name": "Program",
+          "description": "Číslo programu 1–9."
+        },
+        "name": {
+          "name": "Název",
+          "description": "Nový název programu."
+        }
+      }
+    },
+    "copy_program": {
+      "name": "Zkopírovat program",
+      "description": "Zkopíruje týdenní rozvrh z jednoho programu do druhého. Název cílového programu zůstane.",
+      "fields": {
+        "source": {
+          "name": "Z programu",
+          "description": "Číslo programu, ze kterého se rozvrh vezme."
+        },
+        "target": {
+          "name": "Do programu",
+          "description": "Číslo programu, který se přepíše."
+        }
+      }
+    }
+  },
+  "selector": {
+    "days": {
+      "options": {
+        "mon": "Pondělí",
+        "tue": "Úterý",
+        "wed": "Středa",
+        "thu": "Čtvrtek",
+        "fri": "Pátek",
+        "sat": "Sobota",
+        "sun": "Neděle",
+        "workdays": "Pracovní dny",
+        "weekend": "Víkend",
+        "all": "Celý týden"
+      }
     }
   }
 }

@@ -88,8 +88,17 @@ def build_frame(items: list[tuple[int, bytes]]) -> bytes:
     return FRAME_REQUEST.to_bytes(2, "big") + len(body).to_bytes(2, "big") + body
 
 
+def build_bare_frame(item: int, data: bytes) -> bytes:
+    """Jedna položka bez obálky 7FFF – tak aplikace zapisuje program (000D)."""
+    return item.to_bytes(2, "big") + len(data).to_bytes(2, "big") + data
+
+
 def parse_frame(frame: bytes) -> dict[int, bytes]:
     """Vrátí {typ položky: data} z odpovědi termostatu; chybové odpovědi ignoruje."""
+    if len(frame) >= 4 and int.from_bytes(frame[0:2], "big") == READ_FLAG | ITEM_PROGRAM:
+        # Potvrzení zápisu programu chodí bez obálky: 800D, délka s příznakem 0x4000, data.
+        length = int.from_bytes(frame[2:4], "big") & LEN_MASK
+        return {ITEM_PROGRAM: frame[4 : 4 + length]}
     if len(frame) < 4 or int.from_bytes(frame[0:2], "big") != FRAME_RESPONSE:
         return {}
     end = min(len(frame), 4 + (int.from_bytes(frame[2:4], "big") & LEN_MASK))
@@ -125,6 +134,15 @@ def decode_schedule(data: bytes) -> dict[str, list[tuple[str, float]]]:
     return schedule
 
 
+def encode_day(slots: list[tuple[int, float]]) -> bytes:
+    """Den programu z [(minuty od půlnoci, teplota)]: 6 párů, chybějící doplní kopií posledního."""
+    if not 1 <= len(slots) <= PROGRAM_DAY_SLOTS:
+        raise ValueError(f"den má 1–{PROGRAM_DAY_SLOTS} úseků")
+    pairs = [bytes([minutes * 8 // 60, int(round(temperature * 2))]) for minutes, temperature in slots]
+    pairs += [pairs[-1]] * (PROGRAM_DAY_SLOTS - len(pairs))
+    return b"".join(pairs)
+
+
 class PT32Hub:
     """Jeden termostat: drží MQTT spojení a poslední známý stav."""
 
@@ -143,6 +161,8 @@ class PT32Hub:
         # Programy podle čísla (1–9), čtené z termostatu: název a týdenní rozvrh.
         self.programs: dict[int, str] = {}
         self.schedules: dict[int, dict[str, list[tuple[str, float]]]] = {}
+        # Surová data programů ([číslo][7 dní × 6 párů][1 B][název 16 B]) jako základ pro zápis.
+        self.program_data: dict[int, bytes] = {}
         self.connected = False
         self.last_seen: datetime | None = None
         self.clock_received: datetime | None = None
@@ -309,6 +329,38 @@ class PT32Hub:
             ITEM_HOLIDAY, bytes(data[:11]), echo=True, extra=[self._holiday_status(MODE_HOLIDAY_OFF)]
         )
 
+    async def async_write_program(
+        self,
+        number: int,
+        days: dict[int, list[tuple[int, float]]] | None = None,
+        name: str | None = None,
+        schedule_from: int | None = None,
+    ) -> None:
+        """Zapíše program jako aplikace: celý program jedním rámcem 000D bez obálky.
+
+        Základem jsou data přečtená z termostatu; mění se jen zadané dny (0 = Po) a název,
+        případně se převezme celý týden z programu schedule_from. Termostat zápis potvrdí
+        stejnými daty (800D).
+        """
+        base = self.program_data.get(number)
+        size = PROGRAM_DAY_SLOTS * 2
+        if not base or len(base) < 1 + size * len(DAY_NAMES) + PROGRAM_NAME_LEN:
+            raise WriteError(f"Program {number} ještě nebyl z termostatu načten")
+        week = bytearray(base[1 : 1 + size * len(DAY_NAMES)])
+        if schedule_from is not None:
+            source = self.program_data.get(schedule_from)
+            if not source:
+                raise WriteError(f"Program {schedule_from} ještě nebyl z termostatu načten")
+            week = bytearray(source[1 : 1 + size * len(DAY_NAMES)])
+        for day, slots in (days or {}).items():
+            week[day * size : (day + 1) * size] = encode_day(slots)
+        raw_name = base[-PROGRAM_NAME_LEN:]
+        if name is not None:
+            raw_name = name.encode("cp1250")[:PROGRAM_NAME_LEN].ljust(PROGRAM_NAME_LEN, b"\x00")
+        middle = base[1 + size * len(DAY_NAMES) : -PROGRAM_NAME_LEN]
+        data = bytes([number]) + bytes(week) + middle + raw_name
+        await self._async_write(ITEM_PROGRAM, data, echo=True, bare=True)
+
     def _holiday_status(self, mode: int) -> tuple[int, bytes]:
         # Program a nastavená teplota zůstanou, jen se přepne příznak dovolené (a režim auto).
         st = self.status
@@ -318,7 +370,12 @@ class PT32Hub:
         return (ITEM_STATUS, bytes([program, keep | mode, desired]))
 
     async def _async_write(
-        self, item: int, data: bytes, echo: bool, extra: list[tuple[int, bytes]] | None = None
+        self,
+        item: int,
+        data: bytes,
+        echo: bool,
+        extra: list[tuple[int, bytes]] | None = None,
+        bare: bool = False,
     ) -> None:
         """Zapíše položku a počká na potvrzení; bez odpovědi to zkusí znovu.
 
@@ -331,7 +388,10 @@ class PT32Hub:
             for attempt in range(1, WRITE_ATTEMPTS + 1):
                 event = asyncio.Event()
                 self._pending[item] = (data if echo else None, event)
-                self._publish([(item, data), *(extra or [])])
+                if bare:
+                    self._publish_frame(build_bare_frame(item, data))
+                else:
+                    self._publish([(item, data), *(extra or [])])
                 try:
                     await asyncio.wait_for(event.wait(), WRITE_TIMEOUT)
                 except TimeoutError:
@@ -345,10 +405,13 @@ class PT32Hub:
         raise WriteError(f"Termostat nepotvrdil zápis položky {item:04x}")
 
     def _publish(self, items: list[tuple[int, bytes]]) -> None:
+        self._publish_frame(build_frame(items))
+
+    def _publish_frame(self, frame: bytes) -> None:
         if not self.connected:
             _LOGGER.debug("PT32 %s: MQTT není připojeno, zpráva se neposílá", self.name)
             return
-        payload = base64.b64encode(build_frame(items))
+        payload = base64.b64encode(frame)
         if self._recorder:
             self._own.append(payload)
         self._client.publish(self._topic_in, payload)
@@ -428,6 +491,7 @@ class PT32Hub:
             name = program[-PROGRAM_NAME_LEN:].split(b"\x00")[0].decode("cp1250", "replace").strip()
             self.programs[program[0]] = name or f"Program {program[0]:03d}"
             self.schedules[program[0]] = decode_schedule(program[1:-PROGRAM_NAME_LEN])
+            self.program_data[program[0]] = program
         self.items.update(items)
         self.notify()
 

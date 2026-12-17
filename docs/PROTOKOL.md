@@ -54,9 +54,9 @@ s nastaveným bitem a aktuální hodnotou – i na zápis, takže odpověď slou
 | `0x0002` | čtení | stav (viz níže) |
 | `0x0002` | zápis | 3 B: `[program][režim][teplota × 2]` |
 | `0x0003` | čtení | firmware: `14 03 …` = verze 14.03 (číslice jsou šestnáctkové) |
-| `0x0005` | čtení | NTP server (text, např. `cz.pool.ntp.org`) |
+| `0x0005` | čtení / zápis | nastavení času (13 B); poslední bajt souvisí s časovým pásmem (GMT+1 `cd`, GMT `3f`), zbytek zatím nezmapovaný |
 | `0x0007` | čtení / zápis | hodiny `rr mm dd hh mm ss`; aplikace při otevření zapíše místní čas |
-| `0x000D` | čtení s 1 B čísla | program 1–9 (viz níže) |
+| `0x000D` | čtení s 1 B čísla / zápis | program 1–9 (viz níže) |
 | `0x000E` | čtení / zápis | dovolená `[rr mm dd hh mm od][rr mm dd hh mm do][teplota × 2]`, termostat zápis potvrdí stejnými daty; výchozí hodnota `15 02 01 00 00 15 02 01 00 00 1e` |
 | `0x0013` | zápis | posílá aplikace v servisním režimu – nezmapováno, integrace nepoužívá |
 | `0x0022` | dotaz s 1 B `00` | doba provozu kotle `[stovky hodin][hodiny 0–99][minuty]`: `00 57 16` = 87:22, `03 18 05` = 324:05 |
@@ -93,7 +93,17 @@ doplněný nulami nebo mezerami.
 Příklad – pondělí „Hlavni program“ `00 28 28 2a 28 2a 28 2a 28 2a 98 28`:
 0:00 20 °C, 5:00 21 °C, 19:00 20 °C (ověřeno proti aplikaci).
 
-Zápis rozvrhu zatím nebyl odposlechnut.
+Zápis (rozvrh i přejmenování): aplikace pošle celý program jedním rámcem **bez obálky `7FFF`** –
+`00 0D 00 66` + 102 B dat ve stejném tvaru jako odpověď. Termostat potvrdí také bez obálky:
+`80 0D 40 66` + stejná data (v délce je navíc příznak `0x4000`). Příklad – přejmenování
+programu 9 na „Program 009“:
+
+```
+000d 0066 09 402ea824a824a824a824a824 …(7 dní)… 00 50726f6772616d20303039 0000000000
+```
+
+Integrace zápis ověřila: stejná data dávají bajt po bajtu stejný rámec jako aplikace, změna
+pondělí na 9:00 se v aplikaci projevila a vrácení obnovilo původní data.
 
 ### Nastavení
 
