@@ -25,6 +25,7 @@ PLATFORMS = [
     Platform.SENSOR,
     Platform.NUMBER,
     Platform.SWITCH,
+    Platform.DATE,
 ]
 
 

@@ -10,7 +10,7 @@ import ssl
 import string
 from collections import deque
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from functools import partial
 
 import paho.mqtt.client as mqtt
@@ -46,6 +46,9 @@ from .const import (
     PROGRAM_DAY_SLOTS,
     PROGRAM_NAME_LEN,
     READ_FLAG,
+    SET_SERVICE_DAY,
+    SET_SERVICE_MONTH,
+    SET_SERVICE_YEAR,
     SETTINGS_READ,
     ST_DESIRED,
     ST_FLAGS,
@@ -314,6 +317,15 @@ class PT32Hub:
 
     async def async_write_setting(self, code: int, value: int) -> None:
         await self._async_write(code, bytes([value]), echo=True)
+
+    async def async_write_service_date(self, when: date) -> None:
+        """Zapíše datum údržby kotle jako aplikace: RD, RM (od nuly) a RR v jednom rámci."""
+        await self._async_write(
+            SET_SERVICE_DAY,
+            bytes([when.day]),
+            echo=True,
+            extra=[(SET_SERVICE_MONTH, bytes([when.month - 1])), (SET_SERVICE_YEAR, bytes([when.year - 2000]))],
+        )
 
     async def async_set_holiday(self, start: datetime, end: datetime, temperature: float) -> None:
         """Zapne dovolenou jako aplikace: 0x000E s termínem a ve stejném rámci stav s režimem 0x2d."""

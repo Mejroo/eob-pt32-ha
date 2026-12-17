@@ -1,4 +1,4 @@
-"""Nastavení termostatu s číselnou hodnotou (korekce teploty, hystereze, min. doba zapnutí).
+"""Nastavení termostatu s číselnou hodnotou (korekce, hystereze, min. doba zapnutí, rozsah teplot).
 
 Zapisují se jen položky, jejichž zápis byl ověřen odposlechem aplikace EOB PT-WIFI.
 """
@@ -14,7 +14,9 @@ from homeassistant.const import EntityCategory, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import SET_HYSTERESIS, SET_MIN_ON, SET_OFFSET
+from homeassistant.exceptions import ServiceValidationError
+
+from .const import SET_HYSTERESIS, SET_MIN_ON, SET_OFFSET, SET_TEMP_MAX, SET_TEMP_MIN
 from .entity import PT32Entity
 
 
@@ -65,6 +67,31 @@ NUMBERS = (
         to_value=lambda raw: raw,
         to_raw=lambda value: int(value),
     ),
+    # MI / MX: °C × 2 (10 °C = 0x14, 23,5 °C = 0x2f ověřeno). Spodní mez musí zůstat pod horní.
+    PT32NumberDescription(
+        key="temp_min",
+        translation_key="temp_min",
+        icon="mdi:thermometer-chevron-down",
+        code=SET_TEMP_MIN,
+        native_min_value=5.0,
+        native_max_value=20.0,
+        native_step=0.5,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        to_value=lambda raw: raw / 2,
+        to_raw=lambda value: int(round(value * 2)),
+    ),
+    PT32NumberDescription(
+        key="temp_max",
+        translation_key="temp_max",
+        icon="mdi:thermometer-chevron-up",
+        code=SET_TEMP_MAX,
+        native_min_value=15.0,
+        native_max_value=35.0,
+        native_step=0.5,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        to_value=lambda raw: raw / 2,
+        to_raw=lambda value: int(round(value * 2)),
+    ),
 )
 
 
@@ -92,4 +119,10 @@ class PT32Number(PT32Entity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         desc = self.entity_description
-        await self._async_guard(self._hub.async_write_setting(desc.code, desc.to_raw(value)))
+        low, high = self._hub.setting(SET_TEMP_MIN), self._hub.setting(SET_TEMP_MAX)
+        raw = desc.to_raw(value)
+        if (desc.code == SET_TEMP_MIN and high is not None and raw >= high) or (
+            desc.code == SET_TEMP_MAX and low is not None and raw <= low
+        ):
+            raise ServiceValidationError("Spodní mez teploty musí být nižší než horní.")
+        await self._async_guard(self._hub.async_write_setting(desc.code, raw))

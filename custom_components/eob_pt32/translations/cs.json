@@ -49,9 +49,6 @@
       "boiler_hours": {
         "name": "Hodiny provozu kotle"
       },
-      "service_date": {
-        "name": "Údržba kotle"
-      },
       "firmware": {
         "name": "Firmware"
       },
@@ -71,11 +68,28 @@
       },
       "min_on_time": {
         "name": "Minimální doba zapnutí"
+      },
+      "temp_min": {
+        "name": "Spodní mez teploty"
+      },
+      "temp_max": {
+        "name": "Horní mez teploty"
       }
     },
     "switch": {
       "key_lock": {
         "name": "Zámek klávesnice"
+      },
+      "early_start": {
+        "name": "Brzký start"
+      },
+      "even_odd_week": {
+        "name": "Sudý/lichý týden (program 8/9)"
+      }
+    },
+    "date": {
+      "service_date": {
+        "name": "Údržba kotle"
       }
     }
   },

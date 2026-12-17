@@ -38,9 +38,13 @@ SET_OFFSET = 0x4B54  # KT korekce teploty: (hodnota − 100) / 10 °C, 0x57 = �
 SET_HYSTERESIS = 0x4853  # HS hystereze: hodnota / 10 °C (zápis ověřen)
 SET_MIN_ON = 0x484D  # HM minimální doba zapnutí kotle v minutách (zápis ověřen)
 SET_LOCK = 0x4C4B  # LK zámek klávesnice: "A" / "N" (zápis ověřen)
-SET_TEMP_MIN = 0x4D49  # MI spodní mez nastavitelné teploty × 2 (jen čtení)
-SET_TEMP_MAX = 0x4D58  # MX horní mez nastavitelné teploty × 2 (jen čtení)
-SET_SERVICE_YEAR = 0x5252  # RR, RM, RD datum údržby kotle (měsíc od 0; jen čtení)
+SET_TEMP_MIN = 0x4D49  # MI spodní mez nastavitelné teploty × 2 (zápis ověřen)
+SET_TEMP_MAX = 0x4D58  # MX horní mez nastavitelné teploty × 2 (zápis ověřen)
+SET_EARLY_START = 0x505A  # PZ brzký start: 1 / 0 (zápis ověřen)
+SET_EVEN_ODD_WEEK = 0x4C53  # LS sudý (program 8) / lichý (program 9) týden: "A" / "N" (zápis ověřen)
+# RR, RM, RD datum údržby kotle (rok − 2000, měsíc od 0, den); aplikace je zapíše jedním rámcem
+# v pořadí RD, RM, RR (zápis ověřen).
+SET_SERVICE_YEAR = 0x5252
 SET_SERVICE_MONTH = 0x524D
 SET_SERVICE_DAY = 0x5244
 # Kódy, které aplikace čte při otevření (význam ostatních zatím neznámý, ukládají se jen jako surová data).

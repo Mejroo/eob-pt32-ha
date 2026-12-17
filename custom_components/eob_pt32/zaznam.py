@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 import json
 import logging
 import os
+import re
 import threading
 from typing import Any
 
@@ -25,15 +26,31 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# Text delší než 3 znaky (název sítě, případné heslo, identifikátory) se v záznamu nahradí délkou.
+_TEXT = re.compile(rb"[\x20-\x7e]{4,}")
+
+
+def _mask_text(data: bytes) -> str:
+    """Šestnáctkový zápis, ve kterém je každý delší text nahrazen značkou [text:N]."""
+    out, pos = [], 0
+    for match in _TEXT.finditer(data):
+        out.append(data[pos : match.start()].hex())
+        out.append(f"[text:{match.end() - match.start()}]")
+        pos = match.end()
+    out.append(data[pos:].hex())
+    return "".join(out)
+
 
 def describe_frame(frame: bytes) -> dict[str, Any]:
     """Rozebere rámec na položky [typ, data] v šestnáctkovém zápisu, bez citlivých údajů."""
     header = int.from_bytes(frame[0:2], "big") if len(frame) >= 2 else None
     if header not in (FRAME_REQUEST, FRAME_RESPONSE):
         # Rámce s jedinou položkou bez obálky 7FFF: zápis programu (000D) se zapíše celý, ostatní
-        # (obrazovka s informacemi o zařízení: IP adresa, SSID, MAC) jen hlavičkou.
-        raw = header is not None and header & ~READ_FLAG == ITEM_PROGRAM
-        return {"hlavicka": f"{header:04x}" if header is not None else None, "data": frame.hex() if raw else "skryto"}
+        # (obrazovka s informacemi o zařízení: IP adresa, port, MAC, SSID) bez textů.
+        if header is None:
+            return {"hlavicka": None, "data": "skryto"}
+        raw = header & ~READ_FLAG == ITEM_PROGRAM
+        return {"hlavicka": f"{header:04x}", "data": frame.hex() if raw else _mask_text(frame)}
     end = min(len(frame), 4 + (int.from_bytes(frame[2:4], "big") & LEN_MASK))
     items: list[list[str]] = []
     pos = 4

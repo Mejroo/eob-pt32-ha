@@ -49,9 +49,6 @@
       "boiler_hours": {
         "name": "Boiler run time"
       },
-      "service_date": {
-        "name": "Boiler service"
-      },
       "firmware": {
         "name": "Firmware"
       },
@@ -71,11 +68,28 @@
       },
       "min_on_time": {
         "name": "Minimum on time"
+      },
+      "temp_min": {
+        "name": "Minimum temperature"
+      },
+      "temp_max": {
+        "name": "Maximum temperature"
       }
     },
     "switch": {
       "key_lock": {
         "name": "Keypad lock"
+      },
+      "early_start": {
+        "name": "Early start"
+      },
+      "even_odd_week": {
+        "name": "Even/odd week (program 8/9)"
+      }
+    },
+    "date": {
+      "service_date": {
+        "name": "Boiler service"
       }
     }
   },

@@ -1,8 +1,8 @@
-"""Senzory termostatu: doba provozu kotle, údržba kotle, firmware a poslední odpověď."""
+"""Senzory termostatu: doba provozu kotle, firmware a poslední odpověď."""
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
@@ -11,7 +11,7 @@ from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import ITEM_CLOCK, SET_SERVICE_DAY, SET_SERVICE_MONTH, SET_SERVICE_YEAR
+from .const import ITEM_CLOCK
 from .entity import PT32Entity
 
 
@@ -21,7 +21,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         for hub in entry.runtime_data
         for entity in (
             PT32BoilerHours(hub),
-            PT32ServiceDate(hub),
             PT32Firmware(hub),
             PT32LastSeen(hub),
             PT32ClockOffset(hub),
@@ -53,33 +52,6 @@ class PT32BoilerHours(PT32Entity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         minutes = self._hub.boiler_minutes
         return {"hh_mm": f"{minutes // 60}:{minutes % 60:02d}"} if minutes is not None else {}
-
-
-class PT32ServiceDate(PT32Entity, SensorEntity):
-    """Datum údržby kotle z nastavení termostatu (RR, RM, RD; 26, 02, 08 = 8. 3. 2026)."""
-
-    _attr_translation_key = "service_date"
-    _attr_icon = "mdi:wrench-clock"
-    _attr_device_class = SensorDeviceClass.DATE
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
-
-    def __init__(self, hub) -> None:
-        super().__init__(hub, "service_date")
-
-    @property
-    def native_value(self) -> date | None:
-        year, month, day = (self._hub.setting(c) for c in (SET_SERVICE_YEAR, SET_SERVICE_MONTH, SET_SERVICE_DAY))
-        if year is None or month is None or day is None:
-            return None
-        try:
-            # Měsíc termostat počítá od nuly (aplikace ukazuje 8. 3. 26 pro 02).
-            return date(2000 + year, month + 1, day)
-        except ValueError:
-            return None
-
-    @property
-    def available(self) -> bool:
-        return self._hub.online and self.native_value is not None
 
 
 class PT32Firmware(PT32Entity, SensorEntity):
