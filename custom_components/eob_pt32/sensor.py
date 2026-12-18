@@ -150,3 +150,10 @@ class PT32NetworkSensor(PT32Entity, SensorEntity):
     @property
     def native_value(self) -> str | int | None:
         return self._hub.network.get(self._key)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        if self._key != "ip":
+            return {}
+        network = self._hub.network
+        return {key: network[key] for key in ("netmask", "gateway") if key in network}

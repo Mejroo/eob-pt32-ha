@@ -287,7 +287,13 @@ class PT32Hub:
         if (mac := self.items.get(NET_MAC)) and len(mac) == 6:
             info["mac"] = ":".join(f"{b:02X}" for b in mac)
         if ip := _text(self.items.get(NET_IP)):
-            info["ip"] = ip
+            # "192.168.1.20,255.255.255.0,192.168.1.1" = IP adresa, maska sítě, brána.
+            parts = [part.strip() for part in ip.split(",")]
+            info["ip"] = parts[0]
+            if len(parts) > 1 and parts[1]:
+                info["netmask"] = parts[1]
+            if len(parts) > 2 and parts[2]:
+                info["gateway"] = parts[2]
         if (port := self.items.get(NET_PORT)) and len(port) == 2:
             info["port"] = int.from_bytes(port, "big")
         if ssid := _text(self.items.get(NET_SSID)):

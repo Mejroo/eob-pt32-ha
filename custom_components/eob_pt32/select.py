@@ -90,3 +90,5 @@ class PT32RegulationSelect(PT32Entity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         await self._async_guard(self._hub.async_write_setting(SET_REGULATION, REGULATION_TYPES[option]))
+        # Termostat při změně typu regulace vrátí hysterezi na výchozí 0,5 °C – načíst nastavení znovu.
+        self._hub.request_settings()

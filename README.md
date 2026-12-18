@@ -44,11 +44,11 @@ když potvrzení nepřijde, integrace zápis až dvakrát zopakuje a pak v HA oh
 | Sudý/lichý týden | `switch` | v sudém týdnu platí program 8, v lichém program 9 |
 | Spodní a horní mez teploty | `number` | rozsah, který jde na termostatu nastavit |
 | Údržba kotle | `date` | datum příští údržby kotle |
-| Typ regulace | `select` | hystereze, PID nebo PI (v aplikaci jen v servisním režimu) |
+| Typ regulace | `select` | hystereze, PID nebo PI (v aplikaci jen v servisním režimu); po změně termostat vrátí hysterezi na 0,5 °C |
 | Hlídání teploty, Mezní teplota hlídání | `switch`, `number` | hlídání teploty z aplikace (v aplikaci jen v servisním režimu) |
 | Spojení, Naposledy viděn | diagnostika | zda termostat odpovídá přes cloud |
 | Firmware, Odchylka hodin | diagnostika | verze firmwaru a o kolik minut jdou hodiny termostatu jinak než HA |
-| IP adresa, MAC adresa, Wi-Fi síť, Port | diagnostika | síťové údaje termostatu (jen čtení, jako obrazovka O zařízení) |
+| IP adresa, MAC adresa, Wi-Fi síť, Port | diagnostika | síťové údaje termostatu (jen čtení, jako obrazovka O zařízení); maska sítě a brána jsou v atributech IP adresy |
 
 Další chování:
 

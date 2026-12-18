@@ -123,7 +123,7 @@ otevření čte všechna jedním rámcem a zápis termostat potvrdí stejnou hod
 | `PZ` | brzký start (předčasné zapnutí) | `1` / `0` | ✅ |
 | `LS` | sudý/lichý týden (program 8 v sudém, 9 v lichém týdnu) | `A` / `N` | ✅ |
 | `LR`, `LE`, `TK` | hlídání teploty…? | `A` / `N` | – |
-| `DR` | typ regulace | `H` hystereze, `D` PID, `P` PI | ✅ |
+| `DR` | typ regulace; po změně termostat vrátí hysterezi `HS` na výchozí 0,5 °C | `H` hystereze, `D` PID, `P` PI | ✅ |
 | `TC` | hlídání teploty | mezní teplota × 2 (`0x1e` = 15 °C), `0` = vypnuto | ✅ |
 | `PM`, `PP`, `PI`, `UT`, `L\0` | nezmapováno | | – |
 
@@ -136,9 +136,9 @@ dotazy přesně takto (část s bitem čtení, část bez) a integrace je kopír
 | Dotaz | Odpověď | Obsah |
 |---|---|---|
 | `3722 0000` | `B722` | MAC adresa, 6 B |
-| `B781 0000` | `B781` | IP adresa jako text |
+| `B781 0000` | `B781` | název Wi-Fi sítě jako text |
 | `B77F 0000` | `B77F` | port, 16 bitů (big endian) |
-| `3716 0000` | `B716` | název Wi-Fi sítě, doplněný mezerami |
+| `3716 0000` | `B716` | `IP,maska,brána` jako text |
 
 Stejně bez obálky chodí potvrzení zápisu programu (`800D`) a chybová odpověď `37DD`
 (viz Rámec).

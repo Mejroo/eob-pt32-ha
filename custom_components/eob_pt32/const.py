@@ -31,9 +31,9 @@ ITEM_SERVICE_LOGIN = 0x003C  # aplikace ho pošle při vstupu do servisního re�
 # Síť (obrazovka O zařízení → Aktualizovat): jedna položka bez obálky 7FFF, odpověď s příznakem 0x8000.
 # Dotazy posílá aplikace přesně takto (část s příznakem čtení, část bez), proto se kopírují.
 NET_MAC = 0x3722  # 6 B MAC adresa
-NET_IP = 0x3781  # IP adresa jako text (ASCII)
+NET_IP = 0x3716  # "IP,maska,brána" jako text (ASCII)
 NET_PORT = 0x377F  # 16bitový port (big endian)
-NET_SSID = 0x3716  # název Wi-Fi sítě, doplněný mezerami nebo nulami
+NET_SSID = 0x3781  # název Wi-Fi sítě jako text (ASCII)
 NET_REQUESTS = (0x3722, 0xB781, 0xB77F, 0x3716)
 PROGRAM_COUNT = 9
 PROGRAM_NAME_LEN = 16
