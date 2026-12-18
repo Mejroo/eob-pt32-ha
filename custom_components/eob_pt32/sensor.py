@@ -15,6 +15,15 @@ from .const import ITEM_CLOCK
 from .entity import PT32Entity
 
 
+# Síťové údaje termostatu (jen čtení): klíč v PT32Hub.network a ikona.
+NETWORK_SENSORS = (
+    ("ip", "mdi:ip-network"),
+    ("mac", "mdi:network-outline"),
+    ("ssid", "mdi:wifi"),
+    ("port", "mdi:numeric"),
+)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     async_add_entities(
         entity
@@ -24,6 +33,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
             PT32Firmware(hub),
             PT32LastSeen(hub),
             PT32ClockOffset(hub),
+            *(PT32NetworkSensor(hub, key, icon) for key, icon in NETWORK_SENSORS),
         )
     )
 
@@ -120,3 +130,23 @@ class PT32ClockOffset(PT32Entity, SensorEntity):
         return {
             "thermostat_clock": f"20{clock[0]:02d}-{clock[1]:02d}-{clock[2]:02d} {clock[3]:02d}:{clock[4]:02d}:{clock[5]:02d}"
         }
+
+
+class PT32NetworkSensor(PT32Entity, SensorEntity):
+    """IP adresa, MAC, název Wi-Fi a port termostatu, jak je ukazuje obrazovka O zařízení."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, hub, key: str, icon: str) -> None:
+        super().__init__(hub, f"network_{key}")
+        self._key = key
+        self._attr_translation_key = f"network_{key}"
+        self._attr_icon = icon
+
+    @property
+    def available(self) -> bool:
+        return self._key in self._hub.network
+
+    @property
+    def native_value(self) -> str | int | None:
+        return self._hub.network.get(self._key)

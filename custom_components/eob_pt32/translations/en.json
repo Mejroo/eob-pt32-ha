@@ -57,6 +57,18 @@
       },
       "clock_offset": {
         "name": "Clock offset"
+      },
+      "network_ip": {
+        "name": "IP address"
+      },
+      "network_mac": {
+        "name": "MAC address"
+      },
+      "network_ssid": {
+        "name": "Wi-Fi network"
+      },
+      "network_port": {
+        "name": "Port"
       }
     },
     "number": {

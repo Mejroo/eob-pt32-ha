@@ -41,6 +41,11 @@ from .const import (
     MQTT_HOST,
     MQTT_PORT,
     MQTT_WS_PATH,
+    NET_IP,
+    NET_MAC,
+    NET_PORT,
+    NET_REQUESTS,
+    NET_SSID,
     OFFLINE_SECONDS,
     PROGRAM_COUNT,
     PROGRAM_DAY_SLOTS,
@@ -86,6 +91,16 @@ async def async_fetch_devices(hass: HomeAssistant, username: str, password: str)
     return [d for d in devices or [] if d.get("deviceType") == DEVICE_TYPE_PT32_WIFI]
 
 
+def _text(data: bytes | None) -> str | None:
+    """Text z termostatu bez doplňujících nul a mezer."""
+    if not data:
+        return None
+    return data.split(b"\x00")[0].decode("cp1250", "replace").strip() or None
+
+
+BARE_RESPONSES = {READ_FLAG | item for item in (ITEM_PROGRAM, NET_MAC, NET_IP, NET_PORT, NET_SSID)}
+
+
 def build_frame(items: list[tuple[int, bytes]]) -> bytes:
     body = b"".join(t.to_bytes(2, "big") + len(d).to_bytes(2, "big") + d for t, d in items)
     return FRAME_REQUEST.to_bytes(2, "big") + len(body).to_bytes(2, "big") + body
@@ -98,10 +113,11 @@ def build_bare_frame(item: int, data: bytes) -> bytes:
 
 def parse_frame(frame: bytes) -> dict[int, bytes]:
     """Vrátí {typ položky: data} z odpovědi termostatu; chybové odpovědi ignoruje."""
-    if len(frame) >= 4 and int.from_bytes(frame[0:2], "big") == READ_FLAG | ITEM_PROGRAM:
-        # Potvrzení zápisu programu chodí bez obálky: 800D, délka s příznakem 0x4000, data.
+    if len(frame) >= 4 and int.from_bytes(frame[0:2], "big") in BARE_RESPONSES:
+        # Bez obálky chodí potvrzení zápisu programu (800D) a síťové údaje (B722, B781, B77F, B716):
+        # typ s příznakem 0x8000, délka s příznakem 0x4000, data.
         length = int.from_bytes(frame[2:4], "big") & LEN_MASK
-        return {ITEM_PROGRAM: frame[4 : 4 + length]}
+        return {int.from_bytes(frame[0:2], "big") & ~READ_FLAG: frame[4 : 4 + length]}
     if len(frame) < 4 or int.from_bytes(frame[0:2], "big") != FRAME_RESPONSE:
         return {}
     end = min(len(frame), 4 + (int.from_bytes(frame[2:4], "big") & LEN_MASK))
@@ -261,6 +277,20 @@ class PT32Hub:
         local = dt_util.as_local(when) + timedelta(minutes=self.clock_offset or 0)
         return bytes([local.year % 100, local.month, local.day, local.hour, local.minute])
 
+    @property
+    def network(self) -> dict[str, str | int]:
+        """Síťové údaje termostatu (jen čtení, jako obrazovka O zařízení v aplikaci)."""
+        info: dict[str, str | int] = {}
+        if (mac := self.items.get(NET_MAC)) and len(mac) == 6:
+            info["mac"] = ":".join(f"{b:02X}" for b in mac)
+        if ip := _text(self.items.get(NET_IP)):
+            info["ip"] = ip
+        if (port := self.items.get(NET_PORT)) and len(port) == 2:
+            info["port"] = int.from_bytes(port, "big")
+        if ssid := _text(self.items.get(NET_SSID)):
+            info["ssid"] = ssid
+        return info
+
     def setting(self, code: int) -> int | None:
         data = self.items.get(code)
         return data[0] if data and len(data) == 1 else None
@@ -297,6 +327,12 @@ class PT32Hub:
             [(READ_FLAG | code, b"") for code in SETTINGS_READ]
             + [(READ_FLAG | ITEM_FIRMWARE, b""), (READ_FLAG | ITEM_HOLIDAY, b"")]
         )
+
+    async def async_request_network(self) -> None:
+        """Zeptá se na MAC, IP, port a SSID stejnými rámci jako aplikace (tlačítko Aktualizovat)."""
+        for item in NET_REQUESTS:
+            self._publish_frame(build_bare_frame(item, b""))
+            await asyncio.sleep(0.3)
 
     def sync_clock(self) -> None:
         """Pošle místní čas HA stejně jako aplikace (0x0007 = rr mm dd hh mm ss).
@@ -480,6 +516,8 @@ class PT32Hub:
         self.request_settings()
         await asyncio.sleep(1)
         self.sync_clock()
+        await asyncio.sleep(1)
+        await self.async_request_network()
         await asyncio.sleep(1)
         await self.async_request_programs()
 

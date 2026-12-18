@@ -65,6 +65,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         for hub in hubs:
             hub.request_settings()
             hub.sync_clock()
+            await hub.async_request_network()
             await hub.async_request_programs()
         try:
             fresh = await async_fetch_devices(hass, entry.data[CONF_USERNAME], entry.data[CONF_PASSWORD])

@@ -27,6 +27,13 @@ ITEM_PROGRAM = 0x000D  # čtení s 1 B čísla programu → [číslo][rozvrh][n�
 ITEM_HOLIDAY = 0x000E  # dovolená: [rr mm dd hh mm od][rr mm dd hh mm do][teplota × 2], termostat ji potvrdí
 ITEM_BOILER_HOURS = 0x0022  # [stovky hodin][hodiny 0–99][minuty]
 ITEM_DEVICE_KEY = 0x002E  # vypadá jako klíč zařízení – do záznamu se nikdy nezapíše
+# Síť (obrazovka O zařízení → Aktualizovat): jedna položka bez obálky 7FFF, odpověď s příznakem 0x8000.
+# Dotazy posílá aplikace přesně takto (část s příznakem čtení, část bez), proto se kopírují.
+NET_MAC = 0x3722  # 6 B MAC adresa
+NET_IP = 0x3781  # IP adresa jako text (ASCII)
+NET_PORT = 0x377F  # 16bitový port (big endian)
+NET_SSID = 0x3716  # název Wi-Fi sítě, doplněný mezerami nebo nulami
+NET_REQUESTS = (0x3722, 0xB781, 0xB77F, 0x3716)
 PROGRAM_COUNT = 9
 PROGRAM_NAME_LEN = 16
 PROGRAM_DAY_SLOTS = 6  # den = 6 párů [čas × 8 h][teplota × 2], Po–Ne

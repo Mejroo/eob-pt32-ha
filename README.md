@@ -40,8 +40,13 @@ když potvrzení nepřijde, integrace zápis až dvakrát zopakuje a pak v HA oh
 | Hystereze | `number` | 0,1–1,0 °C |
 | Minimální doba zapnutí | `number` | 1–10 min |
 | Zámek klávesnice | `switch` | zamknutí tlačítek na termostatu |
+| Brzký start | `switch` | termostat začne topit dřív, aby bylo teplo v čase z programu |
+| Sudý/lichý týden | `switch` | v sudém týdnu platí program 8, v lichém program 9 |
+| Spodní a horní mez teploty | `number` | rozsah, který jde na termostatu nastavit |
+| Údržba kotle | `date` | datum příští údržby kotle |
 | Spojení, Naposledy viděn | diagnostika | zda termostat odpovídá přes cloud |
-| Firmware, Údržba kotle | diagnostika | verze firmwaru a datum údržby kotle z nastavení |
+| Firmware, Odchylka hodin | diagnostika | verze firmwaru a o kolik minut jdou hodiny termostatu jinak než HA |
+| IP adresa, MAC adresa, Wi-Fi síť, Port | diagnostika | síťové údaje termostatu (jen čtení, jako obrazovka O zařízení) |
 
 Další chování:
 
@@ -92,8 +97,11 @@ používat souběžně.
 - Přejmenovat termostat jde jen v aplikaci (integrace název převezme).
 - Hodiny termostatu se při zapnutém času z internetu (NTP) řídí podle termostatu; u testovaného
   kusu ukazují o hodinu víc a zápis času z aplikace ani z HA to nezmění.
-- Geofencing a servisní režim aplikace nejsou podporované – geofencing je lepší řešit
-  automatizací v HA.
+- Geofencing aplikace není podporovaný. Běží jako služba na pozadí v telefonu a přes cloud výrobce;
+  spolehlivější je řešit přítomnost v HA (aplikace Home Assistant v telefonu, zóny) a automatizací
+  přepínat režim nebo teplotu termostatu.
+- Servisní režim je v aplikaci chráněný servisním heslem pro technika a integrace ho nepodporuje.
+- Síťové nastavení a účet se v integraci jen čtou, nemění.
 
 ## Jak to funguje
 

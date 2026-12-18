@@ -58,7 +58,7 @@ s nastaveným bitem a aktuální hodnotou – i na zápis, takže odpověď slou
 | `0x0007` | čtení / zápis | hodiny `rr mm dd hh mm ss`; aplikace při otevření zapíše místní čas |
 | `0x000D` | čtení s 1 B čísla / zápis | program 1–9 (viz níže) |
 | `0x000E` | čtení / zápis | dovolená `[rr mm dd hh mm od][rr mm dd hh mm do][teplota × 2]`, termostat zápis potvrdí stejnými daty; výchozí hodnota `15 02 01 00 00 15 02 01 00 00 1e` |
-| `0x0013` | zápis | posílá aplikace v servisním režimu – nezmapováno, integrace nepoužívá |
+| `0x0013` | zápis | 8 B (dvě 32bitová čísla, little endian); aplikace je zapíše při otevření obrazovky Geofence a termostat je vrátí beze změny – význam nezmapovaný, integrace nepoužívá |
 | `0x0022` | dotaz s 1 B `00` | doba provozu kotle `[stovky hodin][hodiny 0–99][minuty]`: `00 57 16` = 87:22, `03 18 05` = 324:05 |
 
 ### Stav (`0x0002`)
@@ -117,18 +117,30 @@ otevření čte všechna jedním rámcem a zápis termostat potvrdí stejnou hod
 | `HS` | hystereze | h / 10 °C, `0x03` = 0,3 | ✅ |
 | `HM` | minimální doba zapnutí kotle | minuty | ✅ |
 | `LK` | zámek klávesnice | `A` / `N` | ✅ |
-| `MI`, `MX` | rozsah nastavitelné teploty | °C × 2 (`0x14`, `0x32` = 10–25 °C) | – |
-| `RR`, `RM`, `RD` | datum údržby kotle | rok − 2000, měsíc od 0, den | – |
+| `MI`, `MX` | rozsah nastavitelné teploty | °C × 2 (`0x14`, `0x32` = 10–25 °C) | ✅ |
+| `RD`, `RM`, `RR` | datum údržby kotle | den, měsíc od 0, rok − 2000; aplikace je zapisuje jedním rámcem v tomto pořadí | ✅ |
 | `JA` | jazyk? | `C` | – |
-| `PZ` | předčasné zapnutí? | `0` = vypnuto | – |
-| `LR`, `LS`, `LE`, `TK` | sudý/lichý týden, hlídání teploty…? | `A` / `N` | – |
+| `PZ` | brzký start (předčasné zapnutí) | `1` / `0` | ✅ |
+| `LS` | sudý/lichý týden (program 8 v sudém, 9 v lichém týdnu) | `A` / `N` | ✅ |
+| `LR`, `LE`, `TK` | hlídání teploty…? | `A` / `N` | – |
 | `DR` | druh regulace? | `H` = topení | – |
 | `PM`, `PP`, `PI`, `UT`, `TC`, `L\0` | nezmapováno | | – |
 
 ### Další hlavičky
 
-Obrazovka „Informace o zařízení“ v aplikaci používá jiné hlavičky rámce (`3722`, `3716`,
-`B781`, `B77F`) pro MAC, IP adresu a SSID. Integrace je nepoužívá.
+Obrazovka „O zařízení“ se po tlačítku Aktualizovat ptá na síťové údaje rámci s jedinou položkou
+bez obálky `7FFF`. Odpověď má typ s bitem `0x8000` a délku s příznakem `0x4000`. Aplikace posílá
+dotazy přesně takto (část s bitem čtení, část bez) a integrace je kopíruje:
+
+| Dotaz | Odpověď | Obsah |
+|---|---|---|
+| `3722 0000` | `B722` | MAC adresa, 6 B |
+| `B781 0000` | `B781` | IP adresa jako text |
+| `B77F 0000` | `B77F` | port, 16 bitů (big endian) |
+| `3716 0000` | `B716` | název Wi-Fi sítě, doplněný mezerami |
+
+Stejně bez obálky chodí potvrzení zápisu programu (`800D`) a chybová odpověď `37DD`
+(viz Rámec). Servisní režim aplikace je chráněný servisním heslem pro technika a zmapovaný není.
 
 ## Jak odposlouchávat aplikaci
 

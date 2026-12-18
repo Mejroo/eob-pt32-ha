@@ -20,11 +20,16 @@ from .const import (
     ITEM_DEVICE_KEY,
     ITEM_PROGRAM,
     LEN_MASK,
+    NET_IP,
+    NET_MAC,
+    NET_PORT,
+    NET_SSID,
     READ_FLAG,
     RECORD_MAX_BYTES,
 )
 
 _LOGGER = logging.getLogger(__name__)
+NET_ITEMS = {NET_MAC, NET_IP, NET_PORT, NET_SSID}
 
 # Text delší než 3 znaky (název sítě, případné heslo, identifikátory) se v záznamu nahradí délkou.
 _TEXT = re.compile(rb"[\x20-\x7e]{4,}")
@@ -49,8 +54,12 @@ def describe_frame(frame: bytes) -> dict[str, Any]:
         # (obrazovka s informacemi o zařízení: IP adresa, port, MAC, SSID) bez textů.
         if header is None:
             return {"hlavicka": None, "data": "skryto"}
-        raw = header & ~READ_FLAG == ITEM_PROGRAM
-        return {"hlavicka": f"{header:04x}", "data": frame.hex() if raw else _mask_text(frame)}
+        if header & ~READ_FLAG == ITEM_PROGRAM:
+            return {"hlavicka": f"{header:04x}", "data": frame.hex()}
+        if header & ~READ_FLAG in NET_ITEMS:
+            # Síťové údaje (MAC, IP, SSID) se do záznamu nezapisují vůbec, jen jejich délka.
+            return {"hlavicka": f"{header:04x}", "data": f"[data:{max(len(frame) - 4, 0)}]"}
+        return {"hlavicka": f"{header:04x}", "data": _mask_text(frame)}
     end = min(len(frame), 4 + (int.from_bytes(frame[2:4], "big") & LEN_MASK))
     items: list[list[str]] = []
     pos = 4

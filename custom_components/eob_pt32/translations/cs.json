@@ -57,6 +57,18 @@
       },
       "clock_offset": {
         "name": "Odchylka hodin"
+      },
+      "network_ip": {
+        "name": "IP adresa"
+      },
+      "network_mac": {
+        "name": "MAC adresa"
+      },
+      "network_ssid": {
+        "name": "Wi-Fi síť"
+      },
+      "network_port": {
+        "name": "Port"
       }
     },
     "number": {
