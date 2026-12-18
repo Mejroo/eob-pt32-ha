@@ -4,6 +4,14 @@ Verze se řídí [sémantickým verzováním](https://semver.org/lang/cs/), CHAN
 automaticky z [conventional commitů](CONTRIBUTING.md#commity). Dokud je integrace v betě (0.x),
 může se mezi menšími verzemi změnit i chování entit.
 
+## [0.7.0](https://github.com/Mejroo/eob-pt32-ha/compare/v0.6.0...v0.7.0) (2026-12-18)
+
+
+### Nové funkce
+
+* brzký start, sudý/lichý týden, rozsah teplot a datum údržby kotle ([bdb459a](https://github.com/Mejroo/eob-pt32-ha/commit/bdb459a32a6111a877f48be7261d8a69cf8ca016))
+* úprava rozvrhu, přejmenování a kopírování programů ([3361edf](https://github.com/Mejroo/eob-pt32-ha/commit/3361edf063bc6a6ff1fe506774f4495646d06f78))
+
 ## [0.6.0](https://github.com/Mejroo/eob-pt32-ha/compare/v0.5.0...v0.6.0) (2026-12-17)
 
 
