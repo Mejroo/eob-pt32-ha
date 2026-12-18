@@ -54,7 +54,7 @@ s nastaveným bitem a aktuální hodnotou – i na zápis, takže odpověď slou
 | `0x0002` | čtení | stav (viz níže) |
 | `0x0002` | zápis | 3 B: `[program][režim][teplota × 2]` |
 | `0x0003` | čtení | firmware: `14 03 …` = verze 14.03 (číslice jsou šestnáctkové) |
-| `0x0005` | čtení / zápis | nastavení času (13 B); poslední bajt souvisí s časovým pásmem (GMT+1 `cd`, GMT `3f`), zbytek zatím nezmapovaný |
+| `0x0005` | čtení / zápis | nastavení času: `[pásmo]` (posun od GMT v hodinách, GMT+1 = `01`), 11 B zatím nezmapovaných pravidel (`01 08 01 07 0b 0a 08 15 07 00 00`, nejspíš letní čas) a za nimi adresa NTP serveru jako text (výchozí `?`) |
 | `0x0007` | čtení / zápis | hodiny `rr mm dd hh mm ss`; aplikace při otevření zapíše místní čas |
 | `0x000D` | čtení s 1 B čísla / zápis | program 1–9 (viz níže) |
 | `0x000E` | čtení / zápis | dovolená `[rr mm dd hh mm od][rr mm dd hh mm do][teplota × 2]`, termostat zápis potvrdí stejnými daty; výchozí hodnota `15 02 01 00 00 15 02 01 00 00 1e` |
@@ -150,6 +150,12 @@ Servisní režim aplikace je chráněný servisním heslem. Při vstupu aplikace
 navíc ukáže typ regulace (`DR`), funkci regulace topení/chlazení, hlídání teploty (`TC`), kód zámku
 klávesnice, nastavení času (NTP, časové pásmo, NTP server) a tovární reset. Zápis `DR` a `TC`
 je obyčejný zápis nastavení; na `0x003C` termostat odpoví chybou `37DC`, servisní režim je tedy jen v aplikaci.
+Aplikace posílá `0x003C` jako samostatný rámec bez obálky `7FFF`.
+
+Nastavení času aplikace zapisuje do `0x0005` (pásmo a NTP server). Zaškrtávátko „Načítat čas
+z internetu“ (příznak `0x20` v bajtu 7 stavu) aplikace při uložení nezapíše, takže ho z aplikace
+vypnout nejde. Se zapnutým NTP termostat zápisy hodin `0x0007` ignoruje (z aplikace, která posílá
+UTC, i z HA).
 
 ## Jak odposlouchávat aplikaci
 

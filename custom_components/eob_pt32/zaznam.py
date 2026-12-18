@@ -53,8 +53,9 @@ def describe_frame(frame: bytes) -> dict[str, Any]:
     if header not in (FRAME_REQUEST, FRAME_RESPONSE):
         # Rámce s jedinou položkou bez obálky 7FFF: zápis programu (000D) se zapíše celý, ostatní
         # (obrazovka s informacemi o zařízení: IP adresa, port, MAC, SSID) bez textů.
-        if header is None:
-            return {"hlavicka": None, "data": "skryto"}
+        if header is None or header & ~READ_FLAG in (ITEM_DEVICE_KEY, ITEM_SERVICE_LOGIN):
+            # Klíč zařízení a servisní heslo (aplikace ho posílá jako samostatný rámec 003C).
+            return {"hlavicka": None if header is None else f"{header:04x}", "data": "skryto"}
         if header & ~READ_FLAG == ITEM_PROGRAM:
             return {"hlavicka": f"{header:04x}", "data": frame.hex()}
         if header & ~READ_FLAG in NET_ITEMS:
