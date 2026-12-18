@@ -44,6 +44,8 @@ když potvrzení nepřijde, integrace zápis až dvakrát zopakuje a pak v HA oh
 | Sudý/lichý týden | `switch` | v sudém týdnu platí program 8, v lichém program 9 |
 | Spodní a horní mez teploty | `number` | rozsah, který jde na termostatu nastavit |
 | Údržba kotle | `date` | datum příští údržby kotle |
+| Typ regulace | `select` | hystereze, PID nebo PI (v aplikaci jen v servisním režimu) |
+| Hlídání teploty, Mezní teplota hlídání | `switch`, `number` | hlídání teploty z aplikace (v aplikaci jen v servisním režimu) |
 | Spojení, Naposledy viděn | diagnostika | zda termostat odpovídá přes cloud |
 | Firmware, Odchylka hodin | diagnostika | verze firmwaru a o kolik minut jdou hodiny termostatu jinak než HA |
 | IP adresa, MAC adresa, Wi-Fi síť, Port | diagnostika | síťové údaje termostatu (jen čtení, jako obrazovka O zařízení) |
@@ -100,7 +102,8 @@ používat souběžně.
 - Geofencing aplikace není podporovaný. Běží jako služba na pozadí v telefonu a přes cloud výrobce;
   spolehlivější je řešit přítomnost v HA (aplikace Home Assistant v telefonu, zóny) a automatizací
   přepínat režim nebo teplotu termostatu.
-- Servisní režim je v aplikaci chráněný servisním heslem pro technika a integrace ho nepodporuje.
+- Ze servisního režimu aplikace integrace umí typ regulace a hlídání teploty. Funkci chlazení,
+  kód zámku klávesnice, nastavení času a tovární reset nepodporuje.
 - Síťové nastavení a účet se v integraci jen čtou, nemění.
 
 ## Jak to funguje

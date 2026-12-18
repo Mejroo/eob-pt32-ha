@@ -27,6 +27,7 @@ ITEM_PROGRAM = 0x000D  # čtení s 1 B čísla programu → [číslo][rozvrh][n�
 ITEM_HOLIDAY = 0x000E  # dovolená: [rr mm dd hh mm od][rr mm dd hh mm do][teplota × 2], termostat ji potvrdí
 ITEM_BOILER_HOURS = 0x0022  # [stovky hodin][hodiny 0–99][minuty]
 ITEM_DEVICE_KEY = 0x002E  # vypadá jako klíč zařízení – do záznamu se nikdy nezapíše
+ITEM_SERVICE_LOGIN = 0x003C  # aplikace ho pošle při vstupu do servisního režimu (asi heslo) – do záznamu se nezapíše
 # Síť (obrazovka O zařízení → Aktualizovat): jedna položka bez obálky 7FFF, odpověď s příznakem 0x8000.
 # Dotazy posílá aplikace přesně takto (část s příznakem čtení, část bez), proto se kopírují.
 NET_MAC = 0x3722  # 6 B MAC adresa
@@ -49,6 +50,11 @@ SET_TEMP_MIN = 0x4D49  # MI spodní mez nastavitelné teploty × 2 (zápis ově�
 SET_TEMP_MAX = 0x4D58  # MX horní mez nastavitelné teploty × 2 (zápis ověřen)
 SET_EARLY_START = 0x505A  # PZ brzký start: 1 / 0 (zápis ověřen)
 SET_EVEN_ODD_WEEK = 0x4C53  # LS sudý (program 8) / lichý (program 9) týden: "A" / "N" (zápis ověřen)
+# TC hlídání teploty: mezní teplota × 2 (15 °C = 0x1e), 0 = vypnuto (zápis ověřen, v aplikaci jen v servisním režimu)
+SET_TEMP_GUARD = 0x5443
+# DR typ regulace: "H" hystereze, "D" PID, "P" PI (zápis ověřen, v aplikaci jen v servisním režimu)
+SET_REGULATION = 0x4452
+REGULATION_TYPES = {"hysteresis": 0x48, "pid": 0x44, "pi": 0x50}
 # RR, RM, RD datum údržby kotle (rok − 2000, měsíc od 0, den); aplikace je zapíše jedním rámcem
 # v pořadí RD, RM, RR (zápis ověřen).
 SET_SERVICE_YEAR = 0x5252

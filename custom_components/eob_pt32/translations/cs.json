@@ -43,6 +43,14 @@
     "select": {
       "program": {
         "name": "Program"
+      },
+      "regulation_type": {
+        "name": "Typ regulace",
+        "state": {
+          "hysteresis": "Hystereze",
+          "pid": "PID",
+          "pi": "PI"
+        }
       }
     },
     "sensor": {
@@ -86,6 +94,9 @@
       },
       "temp_max": {
         "name": "Horní mez teploty"
+      },
+      "temp_guard_limit": {
+        "name": "Mezní teplota hlídání"
       }
     },
     "switch": {
@@ -97,6 +108,9 @@
       },
       "even_odd_week": {
         "name": "Sudý/lichý týden (program 8/9)"
+      },
+      "temp_guard": {
+        "name": "Hlídání teploty"
       }
     },
     "date": {

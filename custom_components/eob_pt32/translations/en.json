@@ -43,6 +43,14 @@
     "select": {
       "program": {
         "name": "Program"
+      },
+      "regulation_type": {
+        "name": "Regulation type",
+        "state": {
+          "hysteresis": "Hysteresis",
+          "pid": "PID",
+          "pi": "PI"
+        }
       }
     },
     "sensor": {
@@ -86,6 +94,9 @@
       },
       "temp_max": {
         "name": "Maximum temperature"
+      },
+      "temp_guard_limit": {
+        "name": "Guarding temperature"
       }
     },
     "switch": {
@@ -97,6 +108,9 @@
       },
       "even_odd_week": {
         "name": "Even/odd week (program 8/9)"
+      },
+      "temp_guard": {
+        "name": "Temperature guarding"
       }
     },
     "date": {

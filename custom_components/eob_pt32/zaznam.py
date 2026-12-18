@@ -18,6 +18,7 @@ from .const import (
     FRAME_REQUEST,
     FRAME_RESPONSE,
     ITEM_DEVICE_KEY,
+    ITEM_SERVICE_LOGIN,
     ITEM_PROGRAM,
     LEN_MASK,
     NET_IP,
@@ -67,7 +68,7 @@ def describe_frame(frame: bytes) -> dict[str, Any]:
         item_type = int.from_bytes(frame[pos : pos + 2], "big")
         length = int.from_bytes(frame[pos + 2 : pos + 4], "big") & LEN_MASK
         data = frame[pos + 4 : pos + 4 + length]
-        hidden = item_type & ~READ_FLAG == ITEM_DEVICE_KEY
+        hidden = item_type & ~READ_FLAG in (ITEM_DEVICE_KEY, ITEM_SERVICE_LOGIN)
         items.append([f"{item_type:04x}", "skryto" if hidden else data.hex()])
         pos += 4 + length
     return {"hlavicka": f"{header:04x}", "polozky": items}

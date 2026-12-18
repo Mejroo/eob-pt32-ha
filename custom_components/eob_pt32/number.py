@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from homeassistant.exceptions import ServiceValidationError
 
-from .const import SET_HYSTERESIS, SET_MIN_ON, SET_OFFSET, SET_TEMP_MAX, SET_TEMP_MIN
+from .const import SET_HYSTERESIS, SET_MIN_ON, SET_OFFSET, SET_TEMP_GUARD, SET_TEMP_MAX, SET_TEMP_MIN
 from .entity import PT32Entity
 
 
@@ -92,6 +92,19 @@ NUMBERS = (
         to_value=lambda raw: raw / 2,
         to_raw=lambda value: int(round(value * 2)),
     ),
+    # TC: mezní teplota hlídání × 2 (15 °C = 0x1e ověřeno); 0 = hlídání vypnuté (přepínač Hlídání teploty).
+    PT32NumberDescription(
+        key="temp_guard_limit",
+        translation_key="temp_guard_limit",
+        icon="mdi:thermometer-alert",
+        code=SET_TEMP_GUARD,
+        native_min_value=5.0,
+        native_max_value=30.0,
+        native_step=0.5,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        to_value=lambda raw: raw / 2,
+        to_raw=lambda value: int(round(value * 2)),
+    ),
 )
 
 
@@ -115,6 +128,9 @@ class PT32Number(PT32Entity, NumberEntity):
     @property
     def native_value(self) -> float | None:
         raw = self._hub.setting(self.entity_description.code)
+        if raw == 0 and self.entity_description.code == SET_TEMP_GUARD:
+            # Hlídání je vypnuté: ukazuje se teplota, kterou zapnutí obnoví.
+            raw = self._hub.temp_guard_last
         return self.entity_description.to_value(raw) if raw is not None else None
 
     async def async_set_native_value(self, value: float) -> None:
@@ -125,4 +141,9 @@ class PT32Number(PT32Entity, NumberEntity):
             desc.code == SET_TEMP_MAX and low is not None and raw <= low
         ):
             raise ServiceValidationError("Spodní mez teploty musí být nižší než horní.")
+        if desc.code == SET_TEMP_GUARD and not self._hub.setting(SET_TEMP_GUARD):
+            # Při vypnutém hlídání se teplota jen zapamatuje a zapíše se až zapnutím.
+            self._hub.temp_guard_last = raw
+            self._hub.notify()
+            return
         await self._async_guard(self._hub.async_write_setting(desc.code, raw))

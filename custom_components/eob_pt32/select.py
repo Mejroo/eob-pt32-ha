@@ -1,4 +1,4 @@
-"""Výběr programu termostatu (Hlavni program, Program 002 …) s týdenním rozvrhem."""
+"""Výběr programu termostatu (Hlavni program, Program 002 …) s týdenním rozvrhem a typ regulace."""
 
 from __future__ import annotations
 
@@ -6,15 +6,27 @@ from typing import Any
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import MODE_AUTO, MODE_KEEP_MASK, PROGRAM_COUNT, ST_DESIRED, ST_FLAGS, ST_PROGRAM
+from .const import (
+    MODE_AUTO,
+    MODE_KEEP_MASK,
+    PROGRAM_COUNT,
+    REGULATION_TYPES,
+    SET_REGULATION,
+    ST_DESIRED,
+    ST_FLAGS,
+    ST_PROGRAM,
+)
 from .entity import PT32Entity
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    async_add_entities(PT32ProgramSelect(hub) for hub in entry.runtime_data)
+    async_add_entities(
+        entity for hub in entry.runtime_data for entity in (PT32ProgramSelect(hub), PT32RegulationSelect(hub))
+    )
 
 
 class PT32ProgramSelect(PT32Entity, SelectEntity):
@@ -54,3 +66,27 @@ class PT32ProgramSelect(PT32Entity, SelectEntity):
         mode_byte = ((st[ST_FLAGS] & MODE_KEEP_MASK) if st else 0x20) | MODE_AUTO
         desired = st[ST_DESIRED] / 2 if st and st[ST_DESIRED] else 20.0
         await self._async_guard(self._hub.async_write_status(number, mode_byte, desired))
+
+
+class PT32RegulationSelect(PT32Entity, SelectEntity):
+    """Typ regulace (DR): hystereze, PID nebo PI. V aplikaci jen v servisním režimu."""
+
+    _attr_translation_key = "regulation_type"
+    _attr_icon = "mdi:tune-variant"
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_options = list(REGULATION_TYPES)
+
+    def __init__(self, hub) -> None:
+        super().__init__(hub, "regulation_type")
+
+    @property
+    def available(self) -> bool:
+        return self._hub.online and self.current_option is not None
+
+    @property
+    def current_option(self) -> str | None:
+        raw = self._hub.setting(SET_REGULATION)
+        return next((key for key, value in REGULATION_TYPES.items() if value == raw), None)
+
+    async def async_select_option(self, option: str) -> None:
+        await self._async_guard(self._hub.async_write_setting(SET_REGULATION, REGULATION_TYPES[option]))

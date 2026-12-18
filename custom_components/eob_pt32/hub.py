@@ -55,6 +55,7 @@ from .const import (
     SET_SERVICE_MONTH,
     SET_SERVICE_YEAR,
     SETTINGS_READ,
+    SET_TEMP_GUARD,
     ST_DESIRED,
     ST_FLAGS,
     ST_PROGRAM,
@@ -183,6 +184,8 @@ class PT32Hub:
         # Surová data programů ([číslo][7 dní × 6 párů][1 B][název 16 B]) jako základ pro zápis.
         self.program_data: dict[int, bytes] = {}
         self.connected = False
+        # Poslední mezní teplota hlídání (× 2), aby ji zapnutí obnovilo; výchozí 15 °C jako v aplikaci.
+        self.temp_guard_last = 0x1E
         self.last_seen: datetime | None = None
         self.clock_received: datetime | None = None
         self._listeners: list[Callable[[], None]] = []
@@ -542,6 +545,9 @@ class PT32Hub:
             self.programs[program[0]] = name or f"Program {program[0]:03d}"
             self.schedules[program[0]] = decode_schedule(program[1:-PROGRAM_NAME_LEN])
             self.program_data[program[0]] = program
+        if guard := items.get(SET_TEMP_GUARD):
+            if len(guard) == 1 and guard[0]:
+                self.temp_guard_last = guard[0]
         self.items.update(items)
         self.notify()
 

@@ -123,8 +123,9 @@ otevření čte všechna jedním rámcem a zápis termostat potvrdí stejnou hod
 | `PZ` | brzký start (předčasné zapnutí) | `1` / `0` | ✅ |
 | `LS` | sudý/lichý týden (program 8 v sudém, 9 v lichém týdnu) | `A` / `N` | ✅ |
 | `LR`, `LE`, `TK` | hlídání teploty…? | `A` / `N` | – |
-| `DR` | druh regulace? | `H` = topení | – |
-| `PM`, `PP`, `PI`, `UT`, `TC`, `L\0` | nezmapováno | | – |
+| `DR` | typ regulace | `H` hystereze, `D` PID, `P` PI | ✅ |
+| `TC` | hlídání teploty | mezní teplota × 2 (`0x1e` = 15 °C), `0` = vypnuto | ✅ |
+| `PM`, `PP`, `PI`, `UT`, `L\0` | nezmapováno | | – |
 
 ### Další hlavičky
 
@@ -140,7 +141,15 @@ dotazy přesně takto (část s bitem čtení, část bez) a integrace je kopír
 | `3716 0000` | `B716` | název Wi-Fi sítě, doplněný mezerami |
 
 Stejně bez obálky chodí potvrzení zápisu programu (`800D`) a chybová odpověď `37DD`
-(viz Rámec). Servisní režim aplikace je chráněný servisním heslem pro technika a zmapovaný není.
+(viz Rámec).
+
+### Servisní režim
+
+Servisní režim aplikace je chráněný servisním heslem. Při vstupu aplikace pošle položku `0x003C`
+(4 B, nejspíš heslo; integrace ji nepoužívá a záznam ji skrývá). V servisním režimu aplikace
+navíc ukáže typ regulace (`DR`), funkci regulace topení/chlazení, hlídání teploty (`TC`), kód zámku
+klávesnice, nastavení času (NTP, časové pásmo, NTP server) a tovární reset. Zápis `DR` a `TC`
+je obyčejný zápis nastavení; na `0x003C` termostat odpoví chybou `37DC`, servisní režim je tedy jen v aplikaci.
 
 ## Jak odposlouchávat aplikaci
 
