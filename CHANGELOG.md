@@ -4,6 +4,13 @@ Verze se řídí [sémantickým verzováním](https://semver.org/lang/cs/), CHAN
 automaticky z [conventional commitů](CONTRIBUTING.md#commity). Dokud je integrace v betě (0.x),
 může se mezi menšími verzemi změnit i chování entit.
 
+## [0.8.2](https://github.com/Mejroo/eob-pt32-ha/compare/v0.8.1...v0.8.2) (2026-12-18)
+
+
+### Opravy
+
+* skrýt servisní heslo poslané jako samostatný rámec v diagnostickém záznamu ([430148d](https://github.com/Mejroo/eob-pt32-ha/commit/430148d423764ef270d0b93940f90dbb5eba833e))
+
 ## [0.8.1](https://github.com/Mejroo/eob-pt32-ha/compare/v0.8.0...v0.8.1) (2026-12-18)
 
 
