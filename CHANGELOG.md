@@ -4,6 +4,14 @@ Verze se řídí [sémantickým verzováním](https://semver.org/lang/cs/), CHAN
 automaticky z [conventional commitů](CONTRIBUTING.md#commity). Dokud je integrace v betě (0.x),
 může se mezi menšími verzemi změnit i chování entit.
 
+## [0.8.0](https://github.com/Mejroo/eob-pt32-ha/compare/v0.7.0...v0.8.0) (2026-12-18)
+
+
+### Nové funkce
+
+* síťové údaje termostatu (IP, MAC, Wi-Fi síť, port) ([9d1f43c](https://github.com/Mejroo/eob-pt32-ha/commit/9d1f43c54a3178fc1910b9dc93e74ee525010d66))
+* typ regulace a hlídání teploty ze servisního režimu ([066b4ff](https://github.com/Mejroo/eob-pt32-ha/commit/066b4ff8c5c9c204f12667d31fa040738a0a3903))
+
 ## [0.7.0](https://github.com/Mejroo/eob-pt32-ha/compare/v0.6.0...v0.7.0) (2026-12-18)
 
 
