@@ -4,6 +4,13 @@ Verze se řídí [sémantickým verzováním](https://semver.org/lang/cs/), CHAN
 automaticky z [conventional commitů](CONTRIBUTING.md#commity). Dokud je integrace v betě (0.x),
 může se mezi menšími verzemi změnit i chování entit.
 
+## [0.8.1](https://github.com/Mejroo/eob-pt32-ha/compare/v0.8.0...v0.8.1) (2026-12-18)
+
+
+### Opravy
+
+* prohozená IP adresa a Wi-Fi síť, načtení hystereze po změně typu regulace ([d22b722](https://github.com/Mejroo/eob-pt32-ha/commit/d22b722a12163d2fa835eed0887b78e492ec660e))
+
 ## [0.8.0](https://github.com/Mejroo/eob-pt32-ha/compare/v0.7.0...v0.8.0) (2026-12-18)
 
 
