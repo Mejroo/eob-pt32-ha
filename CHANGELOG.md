@@ -4,6 +4,13 @@ Verze se řídí [sémantickým verzováním](https://semver.org/lang/cs/), CHAN
 automaticky z [conventional commitů](CONTRIBUTING.md#commity). Dokud je integrace v betě (0.x),
 může se mezi menšími verzemi změnit i chování entit.
 
+## [0.8.3](https://github.com/Mejroo/eob-pt32-ha/compare/v0.8.2...v0.8.3) (2026-12-19)
+
+
+### Opravy
+
+* návrat na program (auto) zapíše teplotu z rozvrhu místo poslední ruční ([abe56b3](https://github.com/Mejroo/eob-pt32-ha/commit/abe56b30503dc945a35382cbd88852731f650c6e))
+
 ## [0.8.2](https://github.com/Mejroo/eob-pt32-ha/compare/v0.8.1...v0.8.2) (2026-12-18)
 
 
