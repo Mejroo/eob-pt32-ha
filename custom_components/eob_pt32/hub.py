@@ -252,6 +252,23 @@ class PT32Hub:
         local = dt_util.as_local(self.clock_received).replace(tzinfo=None)
         return round((thermostat - local).total_seconds() / 60)
 
+    def scheduled_temperature(self, program: int | None = None) -> float | None:
+        """Teplota, kterou má program právě teď (podle hodin termostatu), nebo None."""
+        st = self.status
+        if program is None:
+            program = st[ST_PROGRAM] if st else None
+        schedule = self.schedules.get(program) if program else None
+        if not schedule:
+            return None
+        now = dt_util.now().replace(tzinfo=None) + timedelta(minutes=self.clock_offset or 0)
+        current = f"{now.hour:02d}:{now.minute:02d}"
+        today = schedule.get(DAY_NAMES[now.weekday()]) or []
+        past = [temp for time, temp in today if time <= current]
+        if past:
+            return past[-1]
+        yesterday = schedule.get(DAY_NAMES[(now.weekday() - 1) % 7]) or []
+        return yesterday[-1][1] if yesterday else None
+
     @property
     def holiday(self) -> dict | None:
         """Dovolená z termostatu: zapnutá, od, do (místní čas HA) a teplota."""
