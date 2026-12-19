@@ -173,6 +173,10 @@ class PT32Climate(PT32Entity, ClimateEntity):
             mode_byte |= MODE_AUTO
         elif hvac_mode == HVACMode.OFF:
             mode_byte |= MODE_OFF
+        if temperature is None and hvac_mode == HVACMode.AUTO:
+            # Návrat na program: termostat by jinak držel poslední ruční teplotu až do dalšího
+            # úseku programu, proto se zapíše teplota, kterou má program právě teď.
+            temperature = self._hub.scheduled_temperature()
         if temperature is None:
             temperature = (st[ST_DESIRED] / 2 if st and st[ST_DESIRED] else None) or 20.0
         # Aktivní program se zachová (první bajt zápisu je číslo programu).

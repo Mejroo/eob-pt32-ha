@@ -71,9 +71,12 @@ s nastaveným bitem a aktuální hodnotou – i na zápis, takže odpověď slou
 | 4 | `1` = auto (program), `0` = manuál |
 | 5 | nastavená teplota × 2 (ve vypnutém stavu 0) |
 | 6 | `0x40` = kotel sepnutý, `0x04` = vypnuto |
-| 7 | příznaky: `0x20` = čas z NTP, `0x01` = zapnutá dovolená |
+| 7 | příznaky: `0x20` = čas z NTP, `0x01` = zapnutá dovolená, `0x80` = auto s dočasnou ruční teplotou (do dalšího úseku programu) |
 
 Režim při zápisu: auto `0x21`, manuál `0x20`, vypnuto `0x24` (`0x20` = ponechat NTP).
+Zápis auto drží zapsanou teplotu jako dočasnou, dokud program nepřejde do dalšího úseku; když se zapíše
+teplota aktuálního úseku programu, příznak `0x80` zmizí. Integrace proto při přepnutí na auto zapisuje
+teplotu z rozvrhu.
 Příklad z aplikace: `0x0002 = 02 21 26` = program 2, auto, 19 °C.
 
 Dovolená: aplikace pošle v jednom rámci `0x000E` s termínem a `0x0002` s režimem `0x2d` (zapnout)
