@@ -43,3 +43,12 @@ stáhne HACS. Verze v `manifest.json` se zvyšuje sama – neměňte ji ručně.
 Každý push projde kontrolou [hassfest](https://developers.home-assistant.io/blog/2020/04/16/hassfest/)
 a [HACS](https://hacs.xyz/docs/publish/action). Před pull requestem prosím vyzkoušejte změnu
 ve vlastním Home Assistantu.
+
+Testy v `tests/` nepotřebují termostat ani účet a běží i při každém pushi. Každý soubor je
+samostatný skript, spouští se z kořene repozitáře (Python 3.14, `homeassistant` a `paho-mqtt`):
+
+```
+for f in tests/test_*.py; do python "$f" || break; done
+```
+
+V testech používejte jen vymyšlené hodnoty, nikdy skutečné údaje z termostatu.

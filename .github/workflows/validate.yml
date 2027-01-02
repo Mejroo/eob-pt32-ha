@@ -24,3 +24,13 @@ jobs:
       - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
         with:
           category: integration
+
+  testy:
+    runs-on: ubuntu-latest
+    container: python:3.14-slim
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pip install -q homeassistant==2026.12.0 paho-mqtt
+      - run: for f in tests/test_*.py; do python "$f" || exit 1; done
